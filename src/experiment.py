@@ -40,13 +40,26 @@ FILTERS: dict[str, Callable[[np.ndarray], np.ndarray]] = {
 
 # Error-curve sweep: window sizes for the spatial families, cutoffs D0 for Butterworth.
 CURVE_SIZES = tuple(range(3, 16, 2))  # 3, 5, ..., 15
-CURVE_D0S = tuple(range(10, 151, 10))  # 10, 20, ..., 150
+CURVE_D0S = tuple(range(10, 251, 10))  # 10, 20, ..., 250
 CURVE_FAMILIES: dict[str, tuple[int, ...]] = {
     "mean": CURVE_SIZES,
     "gaussian": CURVE_SIZES,
     "median": CURVE_SIZES,
     "butterworth": CURVE_D0S,
 }
+
+
+def _noisy_image(
+    clean: np.ndarray, seed: int, image_idx: int, noise_idx: int, level_idx: int
+) -> np.ndarray:
+    """The noisy image for one (image, noise, level) cell, with the seeding rule of the module.
+
+    Also used by `figures` so that example figures show exactly the noisy images behind the
+    main results.
+    """
+    kind, levels = list(noise.NOISE_LEVELS.items())[noise_idx]
+    rng = np.random.default_rng([seed, image_idx, noise_idx, level_idx])
+    return noise.apply_noise(clean, kind, levels[level_idx], rng)
 
 
 def _noisy_images(
@@ -63,8 +76,8 @@ def _noisy_images(
         clean = images[name]
         for noise_idx, (kind, levels) in enumerate(noise.NOISE_LEVELS.items()):
             for level_idx, level in enumerate(levels):
-                rng = np.random.default_rng([seed, image_idx, noise_idx, level_idx])
-                yield name, kind, level, clean, noise.apply_noise(clean, kind, level, rng)
+                noisy = _noisy_image(clean, seed, image_idx, noise_idx, level_idx)
+                yield name, kind, level, clean, noisy
 
 
 def run_main(images: dict[str, np.ndarray], seed: int = DEFAULT_SEED) -> list[Row]:
@@ -113,9 +126,9 @@ def run_error_curve(images: dict[str, np.ndarray], seed: int = DEFAULT_SEED) -> 
     """Sweep filter strength and return the MSE averaged over all images.
 
     Keys: noise, level, family, param, mse. Families: mean, gaussian, median (sizes
-    3, 5, ..., 15) and butterworth (D0 = 10, 20, ..., 150). The noisy images are the
+    3, 5, ..., 15) and butterworth (D0 = 10, 20, ..., 250). The noisy images are the
     same as in `run_main` (same seeding). Rows are ordered by noise, level, family
-    (mean, gaussian, median, butterworth) and param; with 4 x 3 x (3 x 7 + 15) = 432
+    (mean, gaussian, median, butterworth) and param; with 4 x 3 x (3 x 7 + 25) = 552
     rows in total. The `median` family uses scipy.ndimage.median_filter for speed
     (identical output to our own median, see `_curve_filter`).
     """

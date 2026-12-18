@@ -109,22 +109,22 @@ def test_median_beats_noisy_on_salt_pepper(main_rows):
 
 
 def test_error_curve_shape(curve_rows):
-    assert len(curve_rows) == 4 * 3 * (3 * 7 + 15)
+    assert len(curve_rows) == 4 * 3 * (3 * 7 + 25)
     assert all(set(row) == CURVE_KEYS for row in curve_rows)
 
 
 def test_error_curve_families_params_and_order(curve_rows):
-    first_block = curve_rows[: 3 * 7 + 15]
+    first_block = curve_rows[: 3 * 7 + 25]
     assert {(r["noise"], r["level"]) for r in first_block} == {("gaussian", 10)}
     pairs = [(r["family"], r["param"]) for r in first_block]
     expected = (
         [("mean", k) for k in range(3, 16, 2)]
         + [("gaussian", k) for k in range(3, 16, 2)]
         + [("median", k) for k in range(3, 16, 2)]
-        + [("butterworth", d0) for d0 in range(10, 151, 10)]
+        + [("butterworth", d0) for d0 in range(10, 251, 10)]
     )
     assert pairs == expected
-    assert [r["noise"] for r in curve_rows[:: 3 * 7 + 15]] == [
+    assert [r["noise"] for r in curve_rows[:: 3 * 7 + 25]] == [
         kind for kind in noise.NOISE_LEVELS for _ in range(3)
     ]
 
@@ -160,7 +160,7 @@ def test_error_curve_mse_is_mean_over_images(images, curve_rows):
         return [r for r in rows if r["noise"] == "periodic"]
 
     combined = periodic(curve_rows)
-    assert len(combined) == 3 * (3 * 7 + 15)
+    assert len(combined) == 3 * (3 * 7 + 25)
     for i, row in enumerate(combined):
         per_image = [periodic(rows)[i]["mse"] for rows in singles.values()]
         assert row["mse"] == pytest.approx(np.mean(per_image))
