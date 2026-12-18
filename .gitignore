@@ -8,10 +8,6 @@ __pycache__/
 data/raw/*
 !data/raw/.gitkeep
 
-# Generated outputs
-results/
-figures/
-
 # OS
 .DS_Store
 
