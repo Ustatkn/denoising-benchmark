@@ -49,7 +49,9 @@ Report" teslim edilecek. Grup bütün işi bu Claude oturumu üzerinden yapıyor
 ### 5.1 Veri
 - **8 fotoğraf.** Grup kendisi çekecek; içinde doğa fotoğrafları olacak.
 - Çeşitlilik: düz alanlar, dokular, keskin kenarlar. Tanınabilir kişi olmayacak.
-- Fotoğraflar uzun kenarı 512 px olacak şekilde küçültülür (oran korunur) ve `uint8` RGB olarak saklanır.
+- Fotoğraflar önce EXIF yönlendirmesine göre döndürülür (çoğu dikey), sonra uzun kenarı 512 px olacak şekilde
+  küçültülür (oran korunur) ve `uint8` RGB olarak saklanır. 8 fotoğrafın 3'ü gece çekimi, yani referansta sensör
+  gürültüsü daha yüksek; raporda sınırlama olarak yazılır. Zoom kırpıntıları insan içermeyen bölgelerden seçilir.
 - Küçültülmüş fotoğraf, deneyin **referans** görüntüsü olur. Telefonun kendi gürültüsü ve JPEG izleri bu referansta
   zaten var; raporda bu belirtilecek.
 
@@ -117,7 +119,9 @@ Kenar işleme: mirroring (W3.2 s. 34).
   - Terimler İngilizce kalır.
 - Raporlar repo içinde `reports/` klasöründe tutulur. PDF'ler üst klasördeki `tools/build_pdfs.py` ile üretilir.
   Bu, deneyin tek komutla çalışmasını etkilemez, sadece belge üretimi için kullanılır.
-- **Canva sunumu:** 10–12 slayt. Grafikler `figures/` klasöründen alınır.
+- **Raporlar sonuçlar çıktıktan sonra tek seferde yazılır** (bölüm bölüm onay yok; öğrencinin kararı).
+- **Canva sunumu:** 10–12 slayt. Grafikler `figures/` klasöründen alınır. Bu planın kapsamında değil; her şey
+  bittikten sonra öğrenciyle birlikte hazırlanacak.
 
 ### 5.8 Benim verdiğim kararlar (öğrenci okurken kontrol etsin)
 - **Her filtre her gürültüye uygulanır**, böylece heatmap'ler eksiksiz olur. Örneğin notch Gaussian gürültüde neredeyse
