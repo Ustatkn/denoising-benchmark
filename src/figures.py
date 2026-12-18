@@ -7,7 +7,7 @@ Two groups of functions:
 * The other functions take one example image (an (H, W, 3) uint8 array) and show what the
   filters do to it at the *middle* noise level (index 1 of each `noise.NOISE_LEVELS` entry).
 
-Seeding of the example figures: the noisy images come from `experiment._noisy_image`, i.e.
+Seeding of the example figures: the noisy images come from `experiment.noisy_image`, i.e.
 `np.random.default_rng([seed, image_idx, noise_idx, 1])` (level_idx 1 = middle level), the
 same rule as the main experiment. Pass `image_idx` = the example's position in the sorted
 dataset (keyword argument, default 0) and the figures show exactly the noisy images behind
@@ -179,7 +179,7 @@ def _middle_noisy(
     if image_idx < 0:
         raise ValueError(f"image_idx must be >= 0, got {image_idx}")
     return {
-        kind: experiment._noisy_image(example, seed, image_idx, noise_idx, MIDDLE_LEVEL)
+        kind: experiment.noisy_image(example, seed, image_idx, noise_idx, MIDDLE_LEVEL)
         for noise_idx, kind in enumerate(noise.NOISE_LEVELS)
     }
 
@@ -363,9 +363,11 @@ def _plot_error_curve(rows: Sequence[Row], kind: str, path: Path) -> None:
                     ax.set_title(f"{_LEVEL_NAMES[kind]} = {level:g}")
                 if j == 0:
                     ax.set_ylabel("MSE (mean over images)")
+                params = sorted({int(row["param"]) for row in kind_rows if row["family"] in members})
                 if members == ["butterworth"]:
-                    cutoffs = {int(row["param"]) for row in kind_rows if row["family"] == "butterworth"}
-                    ax.set_xticks(sorted(d0 for d0 in cutoffs if d0 % 50 == 0))  # 50, 100, ... (no crowding)
+                    ax.set_xticks([d0 for d0 in params if d0 % 50 == 0])  # 50, 100, ... (no crowding)
+                else:
+                    ax.set_xticks(params)  # the real odd window sizes 3, 5, ..., 15
         for j in range(len(levels)):
             # Rows share the y axis per column; start at 0 (an MSE is never negative) and leave
             # headroom for the legends.

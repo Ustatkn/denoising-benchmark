@@ -49,7 +49,7 @@ CURVE_FAMILIES: dict[str, tuple[int, ...]] = {
 }
 
 
-def _noisy_image(
+def noisy_image(
     clean: np.ndarray, seed: int, image_idx: int, noise_idx: int, level_idx: int
 ) -> np.ndarray:
     """The noisy image for one (image, noise, level) cell, with the seeding rule of the module.
@@ -76,7 +76,7 @@ def _noisy_images(
         clean = images[name]
         for noise_idx, (kind, levels) in enumerate(noise.NOISE_LEVELS.items()):
             for level_idx, level in enumerate(levels):
-                noisy = _noisy_image(clean, seed, image_idx, noise_idx, level_idx)
+                noisy = noisy_image(clean, seed, image_idx, noise_idx, level_idx)
                 yield name, kind, level, clean, noisy
 
 

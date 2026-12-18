@@ -96,6 +96,15 @@ def test_noisy_baseline_uses_documented_seeding(images, main_rows):
         assert row["ssim"] == metrics.ssim(images[name], noisy)
 
 
+def test_noisy_image_is_public_and_follows_documented_seeding(images):
+    img = images["gradient"]
+    noise_idx = list(noise.NOISE_LEVELS).index("speckle")
+    rng = np.random.default_rng([2026, 1, noise_idx, 2])
+    expected = noise.apply_noise(img, "speckle", noise.NOISE_LEVELS["speckle"][2], rng)
+    np.testing.assert_array_equal(experiment.noisy_image(img, 2026, 1, noise_idx, 2), expected)
+    assert not hasattr(experiment, "_noisy_image")
+
+
 def test_median_beats_noisy_on_salt_pepper(main_rows):
     def psnr_of(filter_name):
         row = next(

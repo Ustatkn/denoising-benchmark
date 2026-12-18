@@ -120,6 +120,26 @@ def test_error_curves_reject_empty_rows(tmp_path):
         figures.plot_error_curves([], tmp_path)
 
 
+def test_error_curve_window_axes_tick_every_window_size(curve_rows, tmp_path, monkeypatch):
+    # Capture the x ticks of every axes just before the figure is closed.
+    ticks_per_figure = []
+    real_close = figures.plt.close
+
+    def recording_close(fig):
+        ticks_per_figure.append([(ax.get_xlabel(), list(ax.get_xticks())) for ax in fig.axes])
+        real_close(fig)
+
+    monkeypatch.setattr(figures.plt, "close", recording_close)
+    figures.plot_error_curves(curve_rows, tmp_path)
+
+    assert len(ticks_per_figure) == len(NOISES)
+    for axes_ticks in ticks_per_figure:
+        window_ticks = [ticks for label, ticks in axes_ticks if label.startswith("Window size")]
+        assert len(window_ticks) == 3  # one per level
+        for ticks in window_ticks:
+            assert ticks == list(experiment.CURVE_SIZES)
+
+
 def test_scale_to_full_range_matches_slide_formula():
     # W2 s. 41: f_m = f - min(f), f_s = 255 * f_m / max(f_m).
     values = np.array([[2.0, 4.0], [6.0, 10.0]])
