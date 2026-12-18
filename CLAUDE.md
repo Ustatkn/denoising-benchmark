@@ -4,7 +4,7 @@ Course project (SEC 401.1, ALKÜ): 4 noise models x 3 levels on 8 own RGB photos
 
 ## Commands
 - Setup: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
-- Tests (107): `.venv/bin/pytest` (`pytest.ini` puts `src/` on the path)
+- Tests (111): `.venv/bin/pytest` (`pytest.ini` puts `src/` on the path)
 - Full run: `.venv/bin/python run_all.py` (~6.5 min; needs the photos in `data/raw/`). Writes `results/results.csv` (960 rows), `results/error_curve.csv` (552 rows) and 26 PNGs in `figures/`.
 - Report PDFs (run from the parent folder `~/ALKÜ Dersler/Image Processing/`, uses pandoc + Playwright Chromium):
   `python3 tools/build_pdfs.py denoising-benchmark/reports/project-report-en.md denoising-benchmark/reports/learning-report-tr.md`
@@ -16,7 +16,7 @@ Course project (SEC 401.1, ALKÜ): 4 noise models x 3 levels on 8 own RGB photos
 - `results/`, `figures/`: committed outputs of the full run. `reports/`: `project-report-en.md` (EN) and `learning-report-tr.md` (TR, terms in English) + PDFs.
 
 ## Conventions
-- Code, comments, file names in English. Type hints on public functions. Functions never modify inputs in place (`load_image` returns read-only arrays).
+- Code, comments, file names in English. Type hints on public functions. Functions never modify inputs in place: `load_image` may return read-only arrays (side effect of `np.asarray` on a PIL image), and filters never write to their input.
 - RGB is filtered **per channel** (Week 7 s. 32). Borders: mirror (SciPy `mode="mirror"` = `np.pad(..., mode="reflect")`).
 - Every output is rounded (`np.rint`) and clipped to `uint8` [0, 255].
 - Metrics: **PSNR and SSIM only** (Week 6 s. 4-6); the error curve uses MSE. No other metrics.

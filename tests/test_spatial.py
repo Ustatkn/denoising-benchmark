@@ -7,7 +7,7 @@ import spatial
 FILTERS = [spatial.mean_filter, spatial.gaussian_filter, spatial.median_filter]
 
 
-@pytest.mark.parametrize("size", [3, 5, 7])
+@pytest.mark.parametrize("size", range(3, 16, 2))
 def test_median_matches_scipy(size):
     rng = np.random.default_rng(0)
     img = rng.integers(0, 256, size=(37, 53, 3), dtype=np.uint8)
