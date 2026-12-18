@@ -234,7 +234,7 @@
   - `test_run_main_row_count_and_keys`: 2 × 4 × 3 × 10 = 240 rows with exactly the keys above.
   - `test_run_main_is_deterministic`: two runs → identical rows.
   - `test_median_beats_noisy_on_salt_pepper`: for the gradient image, salt & pepper level 0.05 → the PSNR of `median_3` is higher than the PSNR of `noisy`.
-  - `test_error_curve_shape`: rows = 4 noises × 3 levels × (3 × 7 + 15) = 432.
+  - `test_error_curve_shape`: rows = 4 noises × 3 levels × (3 × 7 + 25) = 552 (D0 sweep extended to 250, Ruling 6).
   - `test_write_csv_roundtrip`: write, then read with the `csv` module → same row count and header.
 
 - [ ] **Step 2: Run** `.venv/bin/pytest tests/test_experiment.py -v`. Expected: FAIL.
@@ -286,7 +286,7 @@
   4. Every `figures.py` function with the example `a462b749-2814-455f-b035-09e9ca746ff5`, writing to `figures/`. Zoom box: a region with snow, rock and trees, chosen after looking at the image.
   5. Print row counts and elapsed time.
 
-- [ ] **Step 1: Run** `.venv/bin/python run_all.py`. Expected: `results.csv` has 960 data rows and `error_curve.csv` has 432. No warnings.
+- [ ] **Step 1: Run** `.venv/bin/python run_all.py`. Expected: `results.csv` has 960 data rows and `error_curve.csv` has 552. No warnings.
 - [ ] **Step 2: Sanity checks** (print with pandas-free `csv`):
   - For every noise, `noisy` has the lowest mean PSNR or close to it.
   - Salt & pepper → the best filter is a median.
