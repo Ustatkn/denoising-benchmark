@@ -319,9 +319,9 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (insan olmayan bir 
 *Şekil 3: Periodic noise için error curve. Eğriler başka bir hikâye anlatır.*
 
 - **Amplitude 40 ve 60'ta** spatial minimumlar 9×9 ile 15×15 arasına kayar. Window, çizgilerin periyoduna (yaklaşık 13 px) yaklaştıkça bir tam periyodun ortalaması alınır ve çizgi kendi kendini götürür. Ama aynı anda görüntü de çok bulanıklaşır.
-- **Butterworth eğrisi iniş-çıkışlıdır.** Çizgilerin frekansı merkezden yaklaşık 34 birim uzaktadır (√(24² + 24²) ≈ 34).
-  - D0 < 34 olunca çizgi kesilir. Minimum D0 = 20–30'dadır, ama orada görüntü de çok bulanıktır.
-  - D0 = 60–90 civarında çizgi tamamen geçer, görüntü ise hâlâ bulanıktır. Bu yüzden eğrinin tepesi buradadır, en kötü durum budur.
+- **Amplitude 40 ve 60'ta Butterworth eğrisi iniş-çıkışlıdır** (amplitude 20'de ise sürekli iner). Çizgilerin frekansı merkezden yaklaşık 34 birim uzaktadır (√(24² + 24²) ≈ 34).
+  - Minimum D0 = 30 (A = 40, MSE 690) ve D0 = 20'dedir (A = 60, MSE 813). Büyük olasılıkla bunun nedeni, bu cutoff'ların çizgiyi güçlü biçimde zayıflatmasıdır: çizginin frekansında H, D0 = 30'da 0.38, D0 = 20'de 0.11'dir. Ama orada görüntü de çok bulanıktır.
+  - Minimumun sağında bir **yerel tepe** vardır: A = 40'ta D0 = 60–70 (MSE 882), A = 60'ta D0 = 80–90 (MSE 1589). Muhtemel açıklama: bu cutoff'larda çizgi neredeyse tamamen geçer, görüntü ise hâlâ bulanıktır. A = 60'ta bu tepe eğrinin en yüksek noktasıdır. A = 40'ta ise en yüksek nokta D0 = 10'dur (MSE 1061), tepe sadece yereldir.
   - D0 daha da büyüdükçe blur azalır ve eğri noisy'nin değerine doğru iner.
 - **Amplitude 20'de** Butterworth minimumu sweep'in **tam sınırında**, D0 = 250'dedir ve eğri hâlâ iniyor. Oradaki MSE (196.3) bile noisy'den (188.7) kötüdür. Yani bu seviyede en iyi lowpass, **hiç lowpass uygulamamaktır**: "less filtering is better".
 
@@ -450,7 +450,7 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (insan olmayan bir 
 
 ### 8.4 Notch sonrası kalan çizgiler: clipping
 
-Notch sonrası gökyüzünde ve karanlık bölgelerde hafif çapraz çizgiler kalır (Şekil 7). Task 8'de implementer örnek fotoğraf üzerinde şunu ölçtü:
+Notch sonrası gökyüzünde ve karanlık bölgelerde hafif çapraz çizgiler kalır (Şekil 7). Örnek fotoğraf üzerinde (amplitude 40) şunu ölçtük:
 
 - Amplitude 40'ta G ve B channel'ında gökyüzündeki artık hatanın standard deviation'ı 0.4'tür, yani çizgiler gitmiştir.
 - **R channel**'ında bu değer **7.2**'dir.

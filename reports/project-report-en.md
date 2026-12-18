@@ -149,7 +149,7 @@ All filters process each RGB channel separately, the first approach on Week 7 s.
 - **Periodic noise, amplitudes 40 and 60.** The minima move to very strong smoothing: windows of 9–15 and D0 = 20–30.
   - Only heavy blur averages the stripes out. The stripe period is about 13 px, and the stripe frequency lies about 34 bins from the spectrum center.
   - Even so, the gain is small: at A = 40 the best curve point reaches MSE 685, against 704 for noisy.
-  - The Butterworth curve is not monotonic. Its maximum lies at D0 ≈ 60–90, where the stripes pass fully but the image is still blurred.
+  - At A = 40 and 60 the Butterworth curve is not monotonic (at A = 20 it falls steadily). After its minimum it rises to a local maximum: D0 = 60–70 at A = 40 (MSE 882) and D0 = 80–90 at A = 60 (MSE 1589). At A = 60 this is the highest point of the curve; at A = 40 the highest point is D0 = 10 (MSE 1061). A likely explanation is that at these cutoffs the stripe at ≈ 34 bins passes almost fully while the image is still blurred. Near the minimum the stripe is strongly attenuated (H = 0.38 at D0 = 30, 0.11 at D0 = 20).
 - **Periodic noise, amplitude 20.** The Butterworth minimum sits at the edge of the sweep (D0 = 250), and the curve is still falling there. Its MSE (196.3) is still above that of the noisy images (188.7). At this level less filtering is better: the best lowpass setting is no lowpass at all.
 
 ### 4.3 Visual examples (example photo, middle noise level)
@@ -194,7 +194,7 @@ The remaining figures (`grid_gaussian`, `grid_speckle`, `zoom_*`, `diff_*`) are 
 
 - **Over-smoothing.** The main reason behind H5 is filter strength. After resizing to 512 px, each pixel of our photos carries dense detail (rock texture, trees, snow edges). The blur error of a 5×5 window, or of a Butterworth cutoff at D0 = 60 or 30, is then larger than the noise it removes. The error curves locate the useful range: 3×3 windows, and D0 between 80 and 220. They also show that a filter of the right strength helps even at the weakest noise level (Section 4.2).
 - **Notch versus lowpass.** The notch filter removes only the few spectral bins that hold the periodic pattern. A lowpass filter has to remove all high frequencies, the image detail included. This explains the gap of more than 13 dB between the notch and every other filter on periodic noise.
-- **Residual stripes after the notch** (Figure 10). The Task 8 implementer measured these on the example photo at amplitude 40:
+- **Residual stripes after the notch** (Figure 10). We measured these on the example photo at amplitude 40:
   - In the sky, the residual standard deviation is 0.4 in the G and B channels but 7.2 in the R channel.
   - 20.6 % of the R values of the noisy image are 0 or 255.
   - The clean sky has R ≈ 0.7, so the negative half of the sinusoid is clipped at 0. Clipping half-rectifies the stripe, which adds a DC shift and harmonics that a notch at the detected peaks cannot fully remove.
