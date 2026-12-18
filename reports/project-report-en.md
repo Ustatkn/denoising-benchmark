@@ -2,7 +2,7 @@
 
 SEC 401.1 Basic Methods and Principles in Image Processing (ALKÜ) · Project Final Report
 
-**Abstract.** We added the four noise models from the lectures (Gaussian, salt & pepper, speckle, periodic) to 8 of our own smartphone photos, each at three strengths. We then removed the noise with nine fixed filter settings from the lectures: mean, Gaussian and median filters (3×3 and 5×5), a Butterworth lowpass filter (D0 = 60 and 30) and our own notch reject filter. Every result was scored against the clean photo with PSNR and SSIM, which gives 960 measurements. A second experiment sweeps the filter strength and records the MSE. The median filter is clearly best for salt & pepper noise (26.2 dB on average, against 17.9 dB for the noisy image), and the notch filter is clearly best for periodic noise (+13.6 dB on average). For Gaussian and speckle noise the 3×3 Gaussian filter is best at medium and strong noise. At the weakest level, however, no filter improves PSNR. The error curves show why: on our 512-pixel photos, the 5×5 windows and the fixed Butterworth cutoffs smooth far too much.
+**Abstract.** We added the four noise models from the lectures (Gaussian, salt & pepper, speckle, periodic) to 8 of our own smartphone photos, each at three strengths. We then removed the noise with nine fixed filter settings from the lectures: mean, Gaussian and median filters (3×3 and 5×5), a Butterworth lowpass filter (D0 = 60 and 30) and our own notch reject filter. Every result was scored against the clean photo with PSNR and SSIM, which gives 960 measurements. A second experiment sweeps the filter strength and records the MSE. The median filter is clearly best for salt & pepper noise (26.2 dB on average, against 17.9 dB for the noisy image), and the notch filter is clearly best for periodic noise (+13.7 dB on average). For Gaussian and speckle noise the 3×3 Gaussian filter is best at medium and strong noise. At the weakest level, however, no filter improves PSNR. The error curves show why: on our 512-pixel photos, the 5×5 windows and the fixed Butterworth cutoffs smooth far too much, and at the weakest level even a 3×3 window does. There only a mild Butterworth lowpass (D0 ≈ 220) beats the noisy image.
 
 Slide references are given as "Week N s. M". Items marked **⚠️** are not from the slides: they are our own design choices or library details. They are collected in Appendix A.
 
@@ -28,7 +28,7 @@ Hypotheses, stated before the run:
   - The image is then resized so that the long side is 512 px, keeping the aspect ratio (⚠️ LANCZOS resampling).
   - The result is stored as `uint8` RGB.
 - **Reference.** The resized photo is the clean reference of the experiment. ⚠️ It is not noise-free: it is the phone's processed output, with the phone's own sensor noise and JPEG artifacts. Three of the eight photos are night shots, with visibly higher sensor noise. The experiment therefore measures how well a filter undoes *the noise we added*.
-- **Example photo.** All example figures use one photo: a mountain landscape with no people, 512×384 px. Heatmaps and error curves are averages over all 8 photos.
+- **Example photo.** All example figures use one photo: a mountain landscape with no people, 384×512 px (W×H, portrait; all 8 photos have this size). Heatmaps and error curves are averages over all 8 photos.
 
 ## 3. Method
 
@@ -38,7 +38,7 @@ Hypotheses, stated before the run:
 |---|---|---|---|
 | Gaussian | `I + Noise`, normally distributed (Week 3.2 s. 49) | `I + N(0, σ²)`, drawn per pixel and per channel | σ = 10, 20, 30 |
 | Salt & pepper | randomly distributed black and white pixels (Week 3.2 s. 48) | One uniform draw per pixel: below amount/2 the pixel becomes 0, above 1 − amount/2 it becomes 255. All 3 channels are set together, so the impulses are never colored. | amount = 0.02, 0.05, 0.10 |
-| Speckle | `I · (1 + Noise)` (Week 3.2 s. 49) | `I · (1 + N(0, σ²))`, drawn per pixel and per channel | σ = 0.1, 0.2, 0.3 |
+| Speckle | `I · (1 + Noise)` (Week 3.2 s. 49) | `I · (1 + N(0, σ²))`, drawn per pixel and per channel. ⚠️ The slide only says "random noise"; the Gaussian distribution of the factor is our choice. | σ = 0.1, 0.2, 0.3 |
 | Periodic | periodic disturbance (Week 3.2 s. 50, Week 4 s. 5) | `A · sin(2π(24x/W + 24y/H))`, the same on all channels. ⚠️ The frequency and angle are our choice. Whole cycles put the spike exactly on one DFT bin. | A = 20, 40, 60 |
 
 - σ = 10 matches the `A + 10*randn(512)` example on Week 5 s. 54.
@@ -67,7 +67,8 @@ All filters process each RGB channel separately, the first approach on Week 7 s.
   - When no peak is found, the input is returned unchanged.
   - The threshold was lowered from 4.0 to 3.0 because 4.0 missed a periodic pattern on the scikit-image `astronaut` test image (its peak height was 3.92).
   - On our 8 clean photos the detector finds no peaks.
-  - On the periodic images it finds the two stripe peaks at (24, 24) and (−24, −24). At high amplitude it also finds a second harmonic at (48, 48) and (−48, −48), which clipping creates.
+  - On every periodic image it finds the two stripe peaks at (24, 24) and (−24, −24).
+  - On 3 of the 8 photos (the three darkest) it also finds a second harmonic at (48, 48) and (−48, −48), which clipping creates: at A = 60 on all three, and at A = 40 on one of them. It never appears on the example photo.
 
 ### 3.3 Metrics (`src/metrics.py`)
 
@@ -147,9 +148,9 @@ All filters process each RGB channel separately, the first approach on Week 7 s.
   This has the same direction as the optimal DFT window on Week 5 s. 54 (120 → 84 → 64). The fixed D0 = 60 and 30 of the main experiment are far below all of these optima.
 - **The weakest level still benefits from mild filtering.** At Gaussian σ = 10 the best Butterworth (D0 = 220) reaches MSE 64.3, against 94.4 for the noisy images. The best spatial setting (Gaussian 3×3, MSE 124.1) stays above the noisy value.
 - **Periodic noise, amplitudes 40 and 60.** The minima move to very strong smoothing: windows of 9–15 and D0 = 20–30.
-  - Only heavy blur averages the stripes out. The stripe period is about 13 px, and the stripe frequency lies about 34 bins from the spectrum center.
+  - A likely explanation: a larger window averages over more of one stripe period, so it attenuates the stripes more, but it also blurs the image more. The stripe period is about 13 px across the stripes (16 px along a row, 21.3 px along a column; a square box window cancels this pattern completely only at 16 px). The stripe frequency lies about 34 bins from the spectrum center.
   - Even so, the gain is small: at A = 40 the best curve point reaches MSE 685, against 704 for noisy.
-  - At A = 40 and 60 the Butterworth curve is not monotonic (at A = 20 it falls steadily). After its minimum it rises to a local maximum: D0 = 60–70 at A = 40 (MSE 882) and D0 = 80–90 at A = 60 (MSE 1589). At A = 60 this is the highest point of the curve; at A = 40 the highest point is D0 = 10 (MSE 1061). A likely explanation is that at these cutoffs the stripe at ≈ 34 bins passes almost fully while the image is still blurred. Near the minimum the stripe is strongly attenuated (H = 0.38 at D0 = 30, 0.11 at D0 = 20).
+  - At A = 40 and 60 the Butterworth curve is not monotonic (at A = 20 it falls steadily). After its minimum it rises to a local maximum: D0 = 60–70 at A = 40 (MSE 882) and D0 = 80–90 at A = 60 (MSE 1589). At A = 60 this is the highest point of the curve; at A = 40 the highest point is D0 = 10 (MSE 1061). A likely explanation is that at these cutoffs the stripe at ≈ 34 bins passes almost fully while the image is still blurred. Near the minimum the stripe is attenuated: at its frequency H = 0.38 at D0 = 30 (38 % of the stripe amplitude passes) and 0.11 at D0 = 20.
 - **Periodic noise, amplitude 20.** The Butterworth minimum sits at the edge of the sweep (D0 = 250), and the curve is still falling there. Its MSE (196.3) is still above that of the noisy images (188.7). At this level less filtering is better: the best lowpass setting is no lowpass at all.
 
 ### 4.3 Visual examples (example photo, middle noise level)
@@ -176,7 +177,7 @@ All filters process each RGB channel separately, the first approach on Week 7 s.
 
 ![Histograms, salt & pepper](../figures/hist_salt_pepper.png)
 
-*Figure 11. R, G and B histograms (Week 3.1) on a log scale. The salt (255) and pepper (0) spikes of the noisy image disappear after median_3.*
+*Figure 11. R, G and B histograms (Week 3.1 s. 7, 10) on a log scale. The salt (255) and pepper (0) spikes of the noisy image disappear after median_3.*
 
 The remaining figures (`grid_gaussian`, `grid_speckle`, `zoom_*`, `diff_*`) are in `figures/`. They show the same pattern: gaussian_3 is best at the middle Gaussian and speckle levels, and both 5×5 windows and Butterworth visibly blur the photo.
 
@@ -193,7 +194,7 @@ The remaining figures (`grid_gaussian`, `grid_speckle`, `zoom_*`, `diff_*`) are 
 ## 6. Discussion
 
 - **Over-smoothing.** The main reason behind H5 is filter strength. After resizing to 512 px, each pixel of our photos carries dense detail (rock texture, trees, snow edges). The blur error of a 5×5 window, or of a Butterworth cutoff at D0 = 60 or 30, is then larger than the noise it removes. The error curves locate the useful range: 3×3 windows, and D0 between 80 and 220. They also show that a filter of the right strength helps even at the weakest noise level (Section 4.2).
-- **Notch versus lowpass.** The notch filter removes only the few spectral bins that hold the periodic pattern. A lowpass filter has to remove all high frequencies, the image detail included. This explains the gap of more than 13 dB between the notch and every other filter on periodic noise.
+- **Notch versus lowpass.** The notch filter removes only the few spectral bins that hold the periodic pattern. A lowpass filter has to remove all high frequencies, the image detail included. This explains the gap of 9–17 dB (more than 9 dB at every level) between the notch and every other filter on periodic noise.
 - **Residual stripes after the notch** (Figure 10). We measured these on the example photo at amplitude 40:
   - In the sky, the residual standard deviation is 0.4 in the G and B channels but 7.2 in the R channel.
   - 20.6 % of the R values of the noisy image are 0 or 255.
@@ -234,7 +235,7 @@ The remaining figures (`grid_gaussian`, `grid_speckle`, `zoom_*`, `diff_*`) are 
 
 - **Clear winners for two noise types.**
   - For salt & pepper noise, use a 3×3 median filter: +8.2 dB over noisy on average, and robust to the noise level.
-  - For periodic noise, use a notch filter in the frequency domain: +13.6 dB on average. No spatial or lowpass filter comes close.
+  - For periodic noise, use a notch filter in the frequency domain: +13.7 dB on average. No spatial or lowpass filter comes close.
 - **Gaussian and speckle noise.** The 3×3 Gaussian filter is the best fixed setting from σ = 20 (speckle σ = 0.2) upwards. At the weakest level, every fixed setting in the experiment lowers PSNR.
 - **Strength matters more than filter type.** On detailed 512-px photos, the useful settings are much milder than the 5×5 windows and D0 = 60 / 30 we fixed in advance. The best Butterworth cutoff falls as the noise grows, as predicted on Week 5 s. 54.
 - **Metrics.** PSNR and SSIM disagree in several cells, so both should be reported.
@@ -242,7 +243,7 @@ The remaining figures (`grid_gaussian`, `grid_speckle`, `zoom_*`, `diff_*`) are 
 ## Appendix A. ⚠️ Items not taken from the slides
 
 1. The name "notch" and the whole notch design. Peak detection: log spectrum minus a 15×15 median background, threshold 3.0, minimum radius 10, 5×5 local maximum. Butterworth notch of radius 3 and order 2. The input is returned unchanged when there are no peaks.
-2. The notch threshold of 3.0 instead of 4.0 (4.0 missed a pattern on the `astronaut` test image: 3.92 < 4.0). The clean photos give 0 peaks. At high amplitude a clipping harmonic at (48, 48) and (−48, −48) is also detected.
+2. The notch threshold of 3.0 instead of 4.0 (4.0 missed a pattern on the `astronaut` test image: 3.92 < 4.0). The clean photos give 0 peaks. On the three darkest photos (at A = 60; on one of them also at A = 40) a clipping harmonic at (48, 48) and (−48, −48) is also detected.
 3. The Gaussian filter rule σ = 0.3·((size−1)·0.5−1)+0.8, with the kernel truncated to exactly size×size.
 4. The Butterworth formula `1/(1+(D/D0)^(2n))` (textbook form; the slides show the curve and order-2 results).
 5. The fixed filter settings: 3×3 / 5×5 windows and D0 = 60 / 30.
@@ -256,6 +257,7 @@ The remaining figures (`grid_gaussian`, `grid_speckle`, `zoom_*`, `diff_*`) are 
 13. The mirror variant without edge repetition (`mode="mirror"`).
 14. SSIM library details: a 7×7 uniform window, C1 = (0.01·255)², C2 = (0.03·255)², and the mean over channels.
 15. LANCZOS resampling for the resize to 512 px.
+16. The Gaussian distribution N(0, σ²) of the speckle factor (the slide only says the pixel values are multiplied by random noise).
 
 ## Appendix B. Reproduction
 

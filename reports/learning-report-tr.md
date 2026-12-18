@@ -61,7 +61,7 @@ Week 3.2 s. 47: noise, "error in image pixels"dir ve modeli `H*I + noise` olarak
 ### 3.1 Gaussian noise
 
 - **Nedir?** Her pixel'e, normal (Gaussian) dağılımdan çekilmiş rastgele bir sayı **eklenir** (additive). Ortalaması 0'dır, σ (standard deviation) ne kadar güçlü olduğunu söyler. Slayt bunu "idealized form of white noise added to image, normally distributed" diye tanımlar: `I + Noise` (Week 3.2 s. 49).
-- **Gerçekte nereden gelir?** Sensor'un elektronik gürültüsü ve ısıl gürültü buna yakındır.
+- **⚠️ Gerçekte nereden gelir?** (slaytta yok, genel bilgi) Sensor'un elektronik gürültüsü ve ısıl gürültü buna yakındır.
 - **Kodda:** `img + rng.normal(0, σ, size=img.shape)`. `size=img.shape` yani (H, W, 3): **her pixel'in her channel'ına ayrı** bir sayı çekilir. Bu yüzden zoom'lu görüntüde noise renkli benekler gibi görünür (R, G, B farklı yöne kayar).
 - **Örnek:** pixel (R, G, B) = (100, 120, 90), çekilen noise'lar (+7.3, −15.8, +2.1) → (107.3, 104.2, 92.1) → rint → (107, 104, 92).
 - **Seviye seçimi:** σ = 10, Week 5 s. 54'teki `A + 10*randn(512)` örneğiyle aynıdır. σ = 30'da noise çok belirgin olur.
@@ -69,7 +69,7 @@ Week 3.2 s. 47: noise, "error in image pixels"dir ve modeli `H*I + noise` olarak
 ### 3.2 Salt & pepper noise
 
 - **Nedir?** Pixel'lerin küçük bir kısmı tamamen **siyah (0, pepper)** ya da tamamen **beyaz (255, salt)** olur, geri kalanı hiç değişmez (Week 3.2 s. 48: "randomly distributed black and white pixels"). Buna impulse noise da denir.
-- **Gerçekte nereden gelir?** Bozuk sensor hücreleri, iletim hataları.
+- **⚠️ Gerçekte nereden gelir?** (slaytta yok, genel bilgi) Bozuk sensor hücreleri, iletim hataları.
 - **Kodda adım adım** (`add_salt_pepper`):
   1. Her pixel için 0 ile 1 arasında **tek bir** uniform sayı çekilir: `draw = rng.random((H, W))`.
   2. `draw < amount/2` ise pixel **pepper** olur: 3 channel birden 0.
@@ -80,8 +80,8 @@ Week 3.2 s. 47: noise, "error in image pixels"dir ve modeli `H*I + noise` olarak
 
 ### 3.3 Speckle noise
 
-- **Nedir?** Pixel değeri rastgele bir sayıyla **çarpılır** (multiplicative): `I · (1 + Noise)`, Noise ~ N(0, σ²) (Week 3.2 s. 49: "pixel values multiplied by random noise").
-- **Gerçekte nereden gelir?** Ultrasound ve radar (SAR) görüntülerinde görülür.
+- **Nedir?** Pixel değeri rastgele bir sayıyla **çarpılır** (multiplicative): `I · (1 + Noise)`, Noise ~ N(0, σ²) (Week 3.2 s. 49: "pixel values multiplied by random noise"). ⚠️ Slayt sadece "random noise" der; Noise'un Gaussian (normal) dağılımlı olması bizim seçimimizdir.
+- **⚠️ Gerçekte nereden gelir?** (slaytta yok, genel bilgi) Ultrasound ve radar (SAR) görüntülerinde görülür.
 - **Önemli fark:** noise'un büyüklüğü pixel'in parlaklığına bağlıdır. Karanlık bölgede az, parlak bölgede çok noise olur.
 - **Kodda:** `img * (1 + rng.normal(0, σ, size=img.shape))`. Gaussian'da olduğu gibi her pixel ve her channel ayrıdır.
 - **Örnek (σ = 0.2, çekilen noise +0.15):** parlak pixel 200 → 200 · 1.15 = **230** (+30). Karanlık pixel 20 → 20 · 1.15 = **23** (sadece +3).
@@ -90,11 +90,11 @@ Week 3.2 s. 47: noise, "error in image pixels"dir ve modeli `H*I + noise` olarak
 ### 3.4 Periodic noise
 
 - **Nedir?** Görüntünün üstüne düzenli tekrar eden bir desen (çizgiler) biner. Slayt: "caused by disturbances of a periodic nature" (Week 3.2 s. 50, Week 4 s. 5). Aynı slayt şunu da söyler: salt & pepper, Gaussian ve speckle spatial filter'larla temizlenebilir, **periodic noise ise frequency domain filtering ile** temizlenir.
-- **Gerçekte nereden gelir?** Elektrik şebekesinin girişimi, tarayıcıların mekanik titreşimi.
+- **⚠️ Gerçekte nereden gelir?** (slaytta yok, genel bilgi) Elektrik şebekesinin girişimi, tarayıcıların mekanik titreşimi.
 - **Kodda** (`add_periodic`): `A · sin(2π · (cx·x/W + cy·y/H))`, cx = cy = 24 (⚠️ frekans ve açı bizim seçimimiz).
   - x sütun, y satır numarasıdır. cx = 24, satır boyunca tam 24 periyot demektir.
   - **Tam sayı periyot seçmenin nedeni:** desen DFT'de tam bir frequency bin'e düşer. Böylece spectrum'da enerjisi tek noktada toplanır ve yayılmaz (leakage olmaz).
-  - Desen çapraz çizgiler verir. 512×384'lük bir fotoğrafta çizgilere dik yönde bir periyot yaklaşık 13 px'tir.
+  - Desen çapraz çizgiler verir. 384×512'lik (genişlik × yükseklik, dikey) bir fotoğrafta çizgilere dik yönde bir periyot yaklaşık 13 px'tir. Satır boyunca periyot 384 / 24 = 16 px, sütun boyunca 512 / 24 ≈ 21.3 px'tir.
   - Aynı desen 3 channel'a da eklenir. Rastgelelik yoktur: aynı fotoğrafa her zaman aynı çizgiler eklenir.
 - **Örnek (A = 40):** desenin değeri −40 ile +40 arasında gidip gelir. Değeri 100 olan bir pixel, çizginin tepesinde 140, çukurunda 60 olur.
 
@@ -185,7 +185,7 @@ Ortak kurallar:
 | `butterworth_60` | 0.94 | 0.50 | 0.06 | 0.01 |
 | `butterworth_30` | 0.50 | 0.06 | 0.004 | 0.001 |
 
-  512×384 bir görüntüde spectrum'un köşesi merkezden yaklaşık 320 birim uzaktadır. D0 = 60, spectrum'un sadece küçük bir merkez diskini tutar. Bu, 512 px'lik detaylı fotoğraflar için **güçlü** bir blur'dur (sonuçlarda göreceğiz).
+  384×512'lik (genişlik × yükseklik) bir görüntüde spectrum'un köşesi merkezden yaklaşık 320 birim uzaktadır. D0 = 60, spectrum'un sadece küçük bir merkez diskini tutar. Bu, 512 px'lik detaylı fotoğraflar için **güçlü** bir blur'dur (sonuçlarda göreceğiz).
 - **Kodda adım adım** (`frequency.butterworth_lowpass` ve `_apply_transfer`), her channel için:
   1. `np.fft.fft2(channel)`: spectrum'u hesapla.
   2. `np.fft.fftshift(...)`: low frequency'leri merkeze taşı (slaytlardaki gibi).
@@ -205,7 +205,7 @@ Ortak kurallar:
   2. Merkeze uzaklık > 10. Görüntünün kendi low frequency'leri korunur.
   3. 5×5 komşuluğunun en büyüğü. Aynı spike'tan birden fazla peak çıkmaz.
 - **⚠️ Eşik neden 3.0?** İlk denemede 4.0 vardı. Test görüntüsü (skimage `astronaut`) üzerinde eklenen bir periodic desen 3.92 çıktı, yani 4.0 onu kaçırdı. Bu yüzden eşik 3.0'a indirildi. Temiz fotoğraflarımızın hiçbirinde peak bulunmadı (0 peak), yani 3.0 yanlış alarm vermiyor.
-- **Bizim fotoğraflarımızda bulunanlar:** periodic noise'un iki tepesi (24, 24) ve (−24, −24) bin'dedir (satır, sütun). Yüksek amplitude'da bir de (48, 48) ve (−48, −48) bulunur: bu, clipping'in ürettiği **ikinci harmonic**'tir. Sinüs kırpılınca artık tam sinüs olmaz ve iki katı frekansta yeni bir bileşen oluşur.
+- **Bizim fotoğraflarımızda bulunanlar:** periodic noise'un iki tepesi (24, 24) ve (−24, −24) bin'dedir (satır, sütun). 8 fotoğrafın 3'ünde (en karanlık üçü) bir de (48, 48) ve (−48, −48) bulunur: bu, clipping'in ürettiği **ikinci harmonic**'tir. Bu üç fotoğrafın hepsinde amplitude 60'ta, birinde amplitude 40'ta da görülür. Örnek fotoğrafta hiç bulunmaz. Sinüs kırpılınca artık tam sinüs olmaz ve iki katı frekansta yeni bir bileşen oluşur.
 - **Adım 4 – her peak için bir "çukur" (Butterworth notch, order 2, radius r = 3):** `H = Π_k D_k⁴ / (D_k⁴ + r⁴)`. D_k, k. peak'e uzaklıktır. Peak'in tam üstünde H = 0, uzaklaştıkça hızla 1'e çıkar:
 
 | D_k (peak'e uzaklık) | 0 | 1 | 2 | 3 | 4 | 6 | 10 |
@@ -236,7 +236,7 @@ Week 6 s. 4: bir iyileştirmenin başarısını ölçmek için bir **reference i
 - **Bizim verimizde:** Gaussian σ = 10 eklenmiş noisy görüntülerin ortalama PSNR'ı **28.38 dB**, MSE'si 94.4'tür. σ² = 100 beklerdik, 94.4 çıkmasının nedeni clipping'dir: 0'a ya da 255'e yakın pixel'lerde noise'un taşan kısmı kırpılır, böylece hata biraz küçülür.
 - **Okuma kuralları:**
   - log ölçeğidir: PSNR'da **+3 dB, MSE'nin yarıya inmesi**, +10 dB ise MSE'nin 10'da 1'e inmesi demektir.
-  - 1 dB'lik fark gözle zor görülür, 3 dB ve üstü genelde görülür.
+  - ⚠️ (slaytta yok, kaba bir kural) 1 dB'lik fark gözle zor görülür, 3 dB ve üstü genelde görülür.
   - Örnek: periodic amplitude 40'ta notch, noisy'den +13.6 dB iyi (33.29 ve 19.66 dB). Yani hata yaklaşık 23 kat azaldı.
 - **Heatmap'lerde:** her hücre, 8 fotoğrafın PSNR değerlerinin ortalamasıdır.
 
@@ -265,7 +265,7 @@ Week 6 s. 4: bir iyileştirmenin başarısını ölçmek için bir **reference i
 - **Tersi de olur:**
   - Güçlü blur bazen PSNR'ı biraz artırırken SSIM'i belirgin düşürür.
   - Örnek, periodic amplitude 40: `butterworth_30` PSNR'ı +0.33 dB artırır, SSIM'i 0.465'ten 0.369'a düşürür. Çizgiler azalmıştır ama görüntünün yapısı da silinmiştir.
-- **Sonuç:** iki ölçüt birlikte okunmalı. Bütün anlaşmazlıklar bölüm 8.5'te.
+- **Sonuç:** iki ölçüt birlikte okunmalı. Seçilmiş örnekler bölüm 8.5'te.
 
 ## 6. Deney düzeni
 
@@ -318,9 +318,9 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (insan olmayan bir 
 
 *Şekil 3: Periodic noise için error curve. Eğriler başka bir hikâye anlatır.*
 
-- **Amplitude 40 ve 60'ta** spatial minimumlar 9×9 ile 15×15 arasına kayar. Window, çizgilerin periyoduna (yaklaşık 13 px) yaklaştıkça bir tam periyodun ortalaması alınır ve çizgi kendi kendini götürür. Ama aynı anda görüntü de çok bulanıklaşır.
+- **Amplitude 40 ve 60'ta** spatial minimumlar 9×9 ile 15×15 arasına kayar. Muhtemel açıklama: window büyüdükçe çizginin bir periyodunun daha büyük bir kısmının ortalaması alınır ve çizgi daha çok zayıflar. Ama aynı anda görüntü de çok bulanıklaşır. Minimum bu ikisinin dengesidir. (Kare bir box window bu deseni ancak 16 px'te, yani satır boyunca periyotta tamamen siler; bulunan mean minimumları 9 ve 11'dir.)
 - **Amplitude 40 ve 60'ta Butterworth eğrisi iniş-çıkışlıdır** (amplitude 20'de ise sürekli iner). Çizgilerin frekansı merkezden yaklaşık 34 birim uzaktadır (√(24² + 24²) ≈ 34).
-  - Minimum D0 = 30 (A = 40, MSE 690) ve D0 = 20'dedir (A = 60, MSE 813). Büyük olasılıkla bunun nedeni, bu cutoff'ların çizgiyi güçlü biçimde zayıflatmasıdır: çizginin frekansında H, D0 = 30'da 0.38, D0 = 20'de 0.11'dir. Ama orada görüntü de çok bulanıktır.
+  - Minimum D0 = 30 (A = 40, MSE 690) ve D0 = 20'dedir (A = 60, MSE 813). Büyük olasılıkla bunun nedeni, bu cutoff'ların çizgiyi zayıflatmasıdır: çizginin frekansında H, D0 = 30'da 0.38 (çizgi genliğinin %38'i geçer), D0 = 20'de 0.11'dir. Ama orada görüntü de çok bulanıktır.
   - Minimumun sağında bir **yerel tepe** vardır: A = 40'ta D0 = 60–70 (MSE 882), A = 60'ta D0 = 80–90 (MSE 1589). Muhtemel açıklama: bu cutoff'larda çizgi neredeyse tamamen geçer, görüntü ise hâlâ bulanıktır. A = 60'ta bu tepe eğrinin en yüksek noktasıdır. A = 40'ta ise en yüksek nokta D0 = 10'dur (MSE 1061), tepe sadece yereldir.
   - D0 daha da büyüdükçe blur azalır ve eğri noisy'nin değerine doğru iner.
 - **Amplitude 20'de** Butterworth minimumu sweep'in **tam sınırında**, D0 = 250'dedir ve eğri hâlâ iniyor. Oradaki MSE (196.3) bile noisy'den (188.7) kötüdür. Yani bu seviyede en iyi lowpass, **hiç lowpass uygulamamaktır**: "less filtering is better".
@@ -373,7 +373,7 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (insan olmayan bir 
 
 *Şekil 8: R, G, B histogramları: original, noisy (amount 0.05), median_3 sonrası. y ekseni log ölçeğinde.*
 
-- Histogram, her gray level'da (0–255) kaç pixel olduğunu gösterir (Week 3.1). Her channel ayrı çizilir.
+- Histogram, her gray level'da (0–255) kaç pixel olduğunu gösterir (Week 3.1 s. 7, 10). Her channel ayrı çizilir.
 - **y ekseni log ölçeğindedir.** Gökyüzünün R channel'ı neredeyse 0 olduğu için 0'da çok büyük bir tepe var (10⁴'ten fazla pixel). Normal ölçekte bu tepe, diğer her şeyi görünmez yapardı.
 - **Nasıl okunur?**
   - Noisy histogramda **255'te** üç channel için de ani bir sıçrama vardır, bunlar salt pixel'lerdir.
@@ -416,7 +416,7 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (insan olmayan bir 
 
 - Salt & pepper'da median_3, 24 hücrenin 23'ünde en iyi PSNR'ı verir. Kalan 1 hücrede (amount 0.02) gaussian_3 kazanır.
 - Periodic'te notch 24 hücrenin 24'ünde en iyidir.
-- Gaussian ve speckle σ = 20'de gaussian_3, 8 fotoğrafın 8'inde en iyidir.
+- Gaussian σ = 20'de ve speckle σ = 0.2'de gaussian_3, 8 fotoğrafın 8'inde en iyidir.
 
 ### 8.2 Hipotezler
 
@@ -442,7 +442,7 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (insan olmayan bir 
 
 ### 8.3 Ana bulgular
 
-- **5×5 window'lar ve sabit D0 = 60 / 30 bu fotoğraflar için fazla güçlü.**
+- **5×5 window'lar ve sabit D0 = 60 / 30 bu fotoğraflar için fazla güçlü; en zayıf seviyede 3×3 bile fazla güçlü.** O seviyede noisy'yi sadece hafif bir Butterworth (D0 ≈ 220) geçer.
   - Error curve'lerde en iyi D0 = 80–220 aralığındadır, en iyi window neredeyse hep 3×3'tür.
   - Fotoğraflar 512 px'e küçültüldüğü için orijinaldeki birçok pixel'lik bir alan tek bir pixel'e sığar. Yani her pixel yoğun detay taşır ve blur'un cezası büyüktür.
 - **Notch, non-periodic noise'ta noisy'nin aynısıdır.** Peak bulamaz ve görüntüyü değiştirmez. Bu bir hata değil, tasarımın gereğidir. Heatmap'lerde eşitlik olduğunda bold `noisy`'ye gider.
@@ -456,11 +456,11 @@ Notch sonrası gökyüzünde ve karanlık bölgelerde hafif çapraz çizgiler ka
 - **R channel**'ında bu değer **7.2**'dir.
 - Noisy görüntüde R pixel'lerinin %20.6'sı 0 ya da 255'tir.
 
-Açıklama: temiz gökyüzünde R ≈ 0.7, yani neredeyse sıfırdır. Sinüsün negatif yarısı 0'ın altına düşer ve **clipping ile 0'a kırpılır**. Kırpılmış sinüs artık tek frekanslı bir dalga değildir. İçinde yeni harmonic'ler ve bir DC kayması vardır. Notch sadece bulduğu peak'leri siler, yani temel frekansı ve yüksek amplitude'da ikinci harmonic'i. Geri kalan bileşenler görüntüde kalır. Sorunun kaynağı notch kodu değil, [0, 255] clipping'idir.
+Açıklama: temiz gökyüzünde R ≈ 0.7, yani neredeyse sıfırdır. Sinüsün negatif yarısı 0'ın altına düşer ve **clipping ile 0'a kırpılır**. Kırpılmış sinüs artık tek frekanslı bir dalga değildir. İçinde yeni harmonic'ler ve bir DC kayması vardır. Notch sadece bulduğu peak'leri siler. Örnek fotoğrafta bunlar yalnızca temel frekansın iki peak'idir; ikinci harmonic bu fotoğrafta hiç bulunmaz. Harmonic'ler ve DC kayması görüntüde kalır. Sorunun kaynağı notch kodu değil, [0, 255] clipping'idir.
 
 ### 8.5 PSNR ve SSIM'in anlaşmadığı yerler
 
-Bir filter noisy'ye göre PSNR'ı bir yöne, SSIM'i öbür yöne götürüyorsa (ortalamalar):
+Bir filter noisy'ye göre PSNR'ı bir yöne, SSIM'i öbür yöne götürüyorsa (ortalamalar; böyle 17 hücreden seçilmiş 9 örnek):
 
 | Noise, seviye | Filter | PSNR farkı | SSIM farkı |
 |---|---|---|---|
@@ -508,3 +508,5 @@ Bir filter noisy'ye göre PSNR'ı bir yöne, SSIM'i öbür yöne götürüyorsa 
 | 14 | Mirroring türü | Kenar pixel'i tekrarlanmaz (`mirror` / `reflect`). |
 | 15 | SSIM ayrıntıları | scikit-image: 7×7 uniform window, C1 = (0.01·255)², C2 = (0.03·255)², channel ortalaması. |
 | 16 | Resize | EXIF orientation, sonra LANCZOS ile uzun kenar 512 px. |
+| 17 | Speckle dağılımı | Çarpan `1 + N(0, σ²)`: Gaussian dağılım bizim seçimimiz, slayt sadece "random noise" der. |
+| 18 | Arka plan bilgisi | Noise'ların gerçekte nereden geldiği (bölüm 3) ve "1 dB zor görülür, 3 dB görülür" kuralı (bölüm 5.2) slaytta yok. |

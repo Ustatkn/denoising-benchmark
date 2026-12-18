@@ -225,7 +225,7 @@
   - `FILTERS: dict[str, Callable[[np.ndarray], np.ndarray]]`, the 9 names from Global Constraints, in that order.
   - `run_main(images: dict[str, np.ndarray], seed: int = 2026) -> list[dict]`. Each row has the keys `image, noise, level, filter, psnr, ssim`; the `noisy` baseline has `filter = "noisy"`.
   - `run_error_curve(images, seed: int = 2026) -> list[dict]`. Each row has the keys `noise, level, family, param, mse`, where `mse` is the mean over images.
-    - Families: `mean`, `gaussian`, `median` with sizes 3, 5, …, 15, and `butterworth` with D0 = 10, 20, …, 150.
+    - Families: `mean`, `gaussian`, `median` with sizes 3, 5, …, 15, and `butterworth` with D0 = 10, 20, …, 250 (extended from 150, Ruling 6).
     - In this sweep `median` uses `scipy.ndimage.median_filter` for speed. Task 3 proves it is identical to ours; note this in the report.
   - `write_csv(rows: list[dict], path: Path) -> None`.
   - Noisy images are generated once per (image, noise, level) with the seeding rule from Global Constraints, and shared by all filters.

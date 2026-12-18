@@ -3,7 +3,7 @@
 Course project for SEC 401.1 *Basic Methods and Principles in Image Processing* (ALKÜ).
 
 Four noise models (Gaussian, salt & pepper, speckle, periodic), each at three levels, are added to
-8 of my own RGB photos. Nine classic filters (mean, Gaussian and median in the spatial domain,
+8 of our own RGB photos. Nine classic filters (mean, Gaussian and median in the spatial domain,
 Butterworth low-pass and a notch filter in the frequency domain) try to remove the noise, and
 every result is scored against the clean photo with PSNR and SSIM. A second experiment sweeps the
 filter strength (window size, cutoff D0) and plots the MSE, to show where each filter stops
