@@ -110,6 +110,25 @@ def test_mean_matrix_averages_over_images_and_ignores_inf():
     assert ssim_matrix[0].tolist() == pytest.approx([0.6, 0.5, 0.3])
 
 
+def test_highlighted_rows_let_noisy_win_ties():
+    filters = ["noisy", "mean_3", "notch"]
+    matrix = np.array(
+        [
+            [28.0, 20.0, 15.0],  # noisy
+            [25.0, 24.0, 21.0],  # mean_3
+            [28.0, 20.0, np.nan],  # notch == noisy in the first two columns
+        ]
+    )
+    # Column 0: notch ties with noisy -> noisy. Column 1: mean_3 beats noisy.
+    # Column 2: NaN is ignored -> mean_3.
+    assert figures._highlighted_rows(filters, matrix) == [0, 1, 1]
+
+
+def test_highlighted_rows_all_nan_column_has_no_highlight():
+    matrix = np.array([[np.nan, 1.0], [np.nan, 2.0]])
+    assert figures._highlighted_rows(["noisy", "mean_3"], matrix) == [-1, 1]
+
+
 def test_heatmaps_reject_empty_rows(tmp_path):
     with pytest.raises(ValueError, match="main_rows"):
         figures.plot_heatmaps([], tmp_path)

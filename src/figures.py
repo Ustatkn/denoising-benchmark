@@ -246,6 +246,24 @@ def _mean_matrix(
     return filters, levels, matrix
 
 
+def _highlighted_rows(filters: Sequence[str], matrix: np.ndarray) -> list[int]:
+    """Row index of the best (highest) cell per column, or -1 for a column without data.
+
+    All rows compete, the `noisy` baseline included, and a tie goes to `noisy`: when no filter
+    beats the noisy image (e.g. `notch` returns it unchanged), the baseline is highlighted.
+    Among tied filters the first row wins. NaN cells are ignored.
+    """
+    best_rows = []
+    for column in matrix.T:
+        if not np.isfinite(column).any():
+            best_rows.append(-1)
+            continue
+        tied = [i for i, value in enumerate(column) if value == np.nanmax(column)]
+        noisy = [i for i in tied if filters[i] == "noisy"]
+        best_rows.append(noisy[0] if noisy else tied[0])
+    return best_rows
+
+
 def _plot_heatmap(rows: Sequence[Row], kind: str, metric: str, path: Path) -> None:
     short_name, bar_label, decimals = _METRICS[metric]
     filters, levels, matrix = _mean_matrix(rows, kind, metric)
@@ -267,11 +285,9 @@ def _plot_heatmap(rows: Sequence[Row], kind: str, metric: str, path: Path) -> No
         if filters[0] == "noisy":  # separate the baseline row from the filters
             ax.axhline(0.5, color="white", linewidth=4)
 
-        # The best filter (not the noisy baseline) of each column is printed in bold.
-        first_filter = 1 if filters[0] == "noisy" else 0
-        for j in range(len(levels)):
-            column = matrix[first_filter:, j]
-            best = first_filter + int(np.nanargmax(column)) if np.isfinite(column).any() else -1
+        # The best cell of each column is printed in bold (`noisy` wins ties, see helper).
+        best_rows = _highlighted_rows(filters, matrix)
+        for j, best in enumerate(best_rows):
             for i in range(len(filters)):
                 value = matrix[i, j]
                 if np.isnan(value):
@@ -295,6 +311,7 @@ def plot_heatmaps(main_rows: Sequence[Row], out_dir: Path) -> list[Path]:
     Each cell is the mean over images, annotated with 2 decimals (PSNR) or 3 (SSIM).
     Infinite PSNR values (identical images) are left out of the average (treated as NaN).
     The colormap is viridis (perceptually uniform); brighter always means better.
+    The best cell per column is bold; the `noisy` row competes too and wins ties.
     """
     if not main_rows:
         raise ValueError("main_rows is empty: nothing to plot")
