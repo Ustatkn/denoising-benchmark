@@ -9,6 +9,7 @@ import figures
 import noise
 
 NOISES = list(noise.NOISE_LEVELS)
+MAX_PNG_BYTES = 2_000_000  # every figure must stay under 2 MB (decimal, the stricter reading)
 
 
 def _synthetic_image() -> np.ndarray:
@@ -50,11 +51,11 @@ def test_all_figures_written(example, main_rows, curve_rows, tmp_path):
     paths = []
     paths += figures.plot_heatmaps(main_rows, out_dir)
     paths += figures.plot_error_curves(curve_rows, out_dir)
-    paths += figures.plot_comparison_grid(example, out_dir)
-    paths += figures.plot_difference_images(example, out_dir)
-    paths += figures.plot_histograms(example, out_dir)
-    paths += figures.plot_spectra(example, out_dir)
-    paths += figures.plot_zoom(example, out_dir, box=(20, 30, 32))
+    paths += figures.plot_comparison_grid(example, out_dir, image_idx=1)
+    paths += figures.plot_difference_images(example, out_dir, image_idx=1)
+    paths += figures.plot_histograms(example, out_dir, image_idx=1)
+    paths += figures.plot_spectra(example, out_dir, image_idx=1)
+    paths += figures.plot_zoom(example, out_dir, box=(20, 30, 32), image_idx=1)
 
     expected = {
         *(f"heatmap_{metric}_{kind}.png" for metric in ("psnr", "ssim") for kind in NOISES),
@@ -69,7 +70,7 @@ def test_all_figures_written(example, main_rows, curve_rows, tmp_path):
     assert len(paths) == len(expected)  # no duplicates
     for path in paths:
         assert path.parent == out_dir
-        assert path.stat().st_size > 1024, path
+        assert 1024 < path.stat().st_size < MAX_PNG_BYTES, path
 
 
 def test_each_function_returns_only_its_own_files(example, main_rows, tmp_path):
@@ -133,13 +134,41 @@ def test_scale_to_full_range_constant_input_is_black():
     assert not scaled.any()
 
 
-def test_middle_noisy_uses_documented_seeding(example):
-    noisy = figures._middle_noisy(example, seed=2026)
+@pytest.mark.parametrize("image_idx", [0, 3])
+def test_middle_noisy_uses_documented_seeding(example, image_idx):
+    noisy = figures._middle_noisy(example, seed=2026, image_idx=image_idx)
     assert list(noisy) == NOISES
     for noise_idx, (kind, levels) in enumerate(noise.NOISE_LEVELS.items()):
-        rng = np.random.default_rng([2026, 0, noise_idx, 1])  # image_idx 0, middle level
+        rng = np.random.default_rng([2026, image_idx, noise_idx, 1])  # middle level
         expected = noise.apply_noise(example, kind, levels[1], rng)
         np.testing.assert_array_equal(noisy[kind], expected)
+
+
+def test_middle_noisy_rejects_negative_image_idx(example):
+    with pytest.raises(ValueError, match="image_idx"):
+        figures._middle_noisy(example, seed=2026, image_idx=-1)
+
+
+def test_grid_titles_match_main_results_for_the_same_image(example):
+    # Two-image dataset; the second image (sorted index 1) is the example of the figures.
+    first = np.flipud(example).copy()
+    dataset = {"a_first": first, "b_example": example}
+    rows = experiment.run_main(dataset)
+    image_idx = sorted(dataset).index("b_example")
+    assert image_idx == 1
+
+    noisy = figures._middle_noisy(example, seed=2026, image_idx=image_idx)["gaussian"]
+    titles = dict(figures._grid_panels(example, noisy))
+    for name in ("noisy", "median_3", "gaussian_5", "notch"):
+        row = next(
+            r for r in rows
+            if (r["image"], r["noise"], r["level"], r["filter"]) == ("b_example", "gaussian", 20, name)
+        )  # fmt: skip
+        assert f"{name}\n{row['psnr']:.2f} dB / {row['ssim']:.3f}" in titles
+
+    # With the default image_idx = 0 the figure shows a different noisy image.
+    default_noisy = figures._middle_noisy(example, seed=2026)["gaussian"]
+    assert not np.array_equal(default_noisy, noisy)
 
 
 def test_rank_filters_puts_median_first_on_salt_and_pepper(example):
