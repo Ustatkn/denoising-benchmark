@@ -47,7 +47,7 @@ figures in `figures/`. It takes several minutes (the error-curve sweep is the sl
 | `tests/` | pytest suite |
 | `results/` | Output CSVs |
 | `figures/` | Output PNGs |
-| `docs/superpowers/` | Design and implementation plan |
+| `docs/design.md` | Design document |
 | `data/raw/` | The photos (not in the repository) |
 
 ## Photos are not in the repository

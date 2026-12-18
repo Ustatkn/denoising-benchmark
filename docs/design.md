@@ -9,7 +9,7 @@ dersteki filtrelerle temizleyip sonuçları ölçüyoruz. Projenin cevaplayacağ
 > **Hangi filtre, hangi gürültü türünde ve hangi gürültü seviyesinde en iyi sonucu veriyor?**
 
 Proje, gruptan biri tarafından hocaya **sunum** olarak anlatılacak (13–14. hafta). Ayrıca bir "Project Final
-Report" teslim edilecek. Grup bütün işi bu Claude oturumu üzerinden yapıyor. Bu yüzden kodun ve raporların
+Report" teslim edilecek. Kodun ve raporların
 **grup tarafından anlaşılır ve anlatılabilir** olması, en az sonuçların kendisi kadar önemli.
 
 ## 2. Hedefler / hedef olmayanlar / anti-hedefler
