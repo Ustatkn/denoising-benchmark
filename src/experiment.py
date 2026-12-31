@@ -86,7 +86,7 @@ def run_main(images: dict[str, np.ndarray], seed: int = DEFAULT_SEED) -> list[Ro
     Keys: image, noise, level, filter, psnr, ssim. `level` is the real level value
     (e.g. 10 or 0.05). For each noisy image the `noisy` baseline row (the noisy
     image itself compared with the clean one) comes first, then the 9 FILTERS in
-    order. With 8 images that is 8 x 4 x 3 x 10 = 960 rows.
+    order. With 6 images that is 6 x 4 x 3 x 10 = 720 rows.
     """
     rows: list[Row] = []
     for name, kind, level, clean, noisy in _noisy_images(images, seed):

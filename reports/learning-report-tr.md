@@ -12,7 +12,7 @@ Bu rapor projede **neyin, neden ve nasıl** yapıldığını adım adım anlatı
 
 > **Hangi filter, hangi noise türünde ve hangi noise seviyesinde en iyi sonucu veriyor?**
 
-Bunu cevaplamak için 8 temiz fotoğrafa dersteki dört noise türünü bilerek ekliyoruz, sonra dersteki filter'larla temizleyip sonucu orijinal fotoğrafla karşılaştırıyoruz. Orijinali bildiğimiz için "ne kadar iyi temizlendi?" sorusunu sayıyla (PSNR, SSIM) cevaplayabiliyoruz.
+Bunu cevaplamak için 6 temiz fotoğrafa dersteki dört noise türünü bilerek ekliyoruz, sonra dersteki filter'larla temizleyip sonucu orijinal fotoğrafla karşılaştırıyoruz. Orijinali bildiğimiz için "ne kadar iyi temizlendi?" sorusunu sayıyla (PSNR, SSIM) cevaplayabiliyoruz.
 
 **Kısa cevap:** her noise'u düzelten tek bir filter yok. Önce noise'un türünü tanımak, sonra ona uygun filter'ı doğru güçte uygulamak gerekiyor.
 
@@ -34,14 +34,14 @@ Tek komut her şeyi baştan üretir: `.venv/bin/python run_all.py` (birkaç daki
 
 ## 2. Veri: fotoğraflar ve "clean" reference
 
-- **8 fotoğraf** var: 4'ünü grup verdi (gökkuşağı, yılbaşı ağacı, taş kemer, su kemeri), 4'ü Pinterest'ten alındı (uçak kanadı, gün batımı, Galata, New York). Kaynaklar `data/photo-credits.md` dosyasında; Pinterest fotoğraflarının fotoğrafçıları bilinmiyor. Fotoğraflar kişisel ya da başkalarına ait olduğu için repo'ya konmadı.
-- **Çeşitlilik:** düz alanlar (gökyüzü), ince doku (taş, ağaç), keskin kenarlar (binalar) ve 2 gece çekimi (yılbaşı ağacı, New York).
+- **6 fotoğraf** var, hepsini grup verdi: gökkuşağı, yılbaşı ağacı, taş kemer, su kemeri, kapalı pasaj ve pub. Liste `data/photo-credits.md` dosyasında. Fotoğraflar kişisel olduğu ve bazılarında insanların yüzleri göründüğü için repo'ya konmadı.
+- **Çeşitlilik:** düz alanlar (gökyüzü), ince doku (taş, ağaç, süslemeler), keskin kenarlar (binalar) ve 2 düşük ışıklı çekim (yılbaşı ağacı, pub).
 - **Yükleme (`src/images.py`):**
   1. Telefon dikey fotoğrafı "yan" kaydedip doğru yönü EXIF'e yazar. Önce bu EXIF orientation uygulanır, yoksa fotoğraf yan durur.
   2. Uzun kenar **512 px** olacak şekilde küçültülür, en-boy oranı korunur (⚠️ resampling yöntemi olarak LANCZOS seçildi).
   3. `uint8` RGB array olarak saklanır: her pixel'de 3 sayı (R, G, B), her biri 0–255.
-- **Neden 512 px?** Deney 960 kez filter ve metric hesaplıyor, error-curve sweep'i bunun birkaç katı. Telefon fotoğrafları birkaç bin pixel genişliğindedir; tam çözünürlükte bu saatler sürerdi.
-- **⚠️ "Clean" aslında tam temiz değil.** Reference, elimize geçen fotoğraf dosyasıdır. İçinde kameranın sensor noise'u ve JPEG izleri zaten olabilir. 8 fotoğrafın 2'si gece çekimi, onlarda sensor noise genelde daha yüksektir. Pinterest fotoğraflarının daha önce nasıl işlendiğini de bilmiyoruz. Yani ölçtüğümüz şey "filter, **bizim eklediğimiz** noise'u ne kadar geri aldı?" sorusudur. Bir filter fotoğrafın kendi noise'unu da silerse, reference'tan uzaklaştığı için ceza bile alabilir.
+- **Neden 512 px?** Deney 720 kez filter ve metric hesaplıyor, error-curve sweep'i bunun birkaç katı. Telefon fotoğrafları birkaç bin pixel genişliğindedir; tam çözünürlükte bu saatler sürerdi.
+- **⚠️ "Clean" aslında tam temiz değil.** Reference, elimize geçen fotoğraf dosyasıdır. İçinde kameranın sensor noise'u ve JPEG izleri zaten olabilir. 6 fotoğrafın 2'si düşük ışıkta çekilmiş, onlarda sensor noise genelde daha yüksektir. Yani ölçtüğümüz şey "filter, **bizim eklediğimiz** noise'u ne kadar geri aldı?" sorusudur. Bir filter fotoğrafın kendi noise'unu da silerse, reference'tan uzaklaştığı için ceza bile alabilir.
 
 ### uint8, rounding ve clipping (her adımda aynı kural)
 
@@ -52,7 +52,7 @@ Bir pixel `uint8` ise sadece 0–255 arası tam sayı olabilir. Noise eklemek ve
 3. 0–255 aralığına kırpılır (clipping): `np.clip`.
 4. Tekrar `uint8` yapılır.
 
-Örnek: pixel 250, Gaussian noise +12.6 çekti → 262.6 → rint → 263 → clip → **255**. Bu küçük detayın sonuçlarda iki önemli etkisi var: σ = 10'daki noisy MSE'nin 100 değil 93.5 çıkması (bölüm 5.2) ve notch sonrası karanlık ve çok parlak bölgelerde kalan hafif çizgiler (bölüm 8.4).
+Örnek: pixel 250, Gaussian noise +12.6 çekti → 262.6 → rint → 263 → clip → **255**. Bu küçük detayın sonuçlarda iki önemli etkisi var: σ = 10'daki noisy MSE'nin 100 değil 92.7 çıkması (bölüm 5.2) ve notch sonrası karanlık ve çok parlak bölgelerde kalan hafif çizgiler (bölüm 8.4).
 
 ## 3. Noise modelleri (`src/noise.py`)
 
@@ -92,7 +92,7 @@ Week 3.2 s. 47: noise, "error in image pixels"dir ve modeli `H*I + noise` olarak
 - **Önemli fark:** noise'un büyüklüğü pixel'in parlaklığına bağlıdır. Karanlık bölgede az, parlak bölgede çok noise olur.
 - **Kodda:** `img * (1 + rng.normal(0, σ, size=img.shape))`. Gaussian'da olduğu gibi her pixel ve her channel ayrıdır.
 - **Örnek (σ = 0.2, çekilen noise +0.15):** parlak pixel 200 → 200 · 1.15 = **230** (+30). Karanlık pixel 20 → 20 · 1.15 = **23** (sadece +3).
-- **İlginç sonuç:** speckle'ın bir pixel'e eklediği hata σ·I kadardır. Fotoğraflarımızın karesel ortalama parlaklığı 105 civarında olduğu için speckle σ = 0.1, ortalamada Gaussian σ = 10'a yakın bir hata verir (noisy MSE 102.5 ve 93.5). Bu yüzden iki noise'un heatmap'leri birbirine benzer. Ama fotoğraf bazında fark büyüktür: karanlık olan yılbaşı ağacında speckle çok az, aydınlık olan su kemerinde çok zarar verir.
+- **İlginç sonuç:** speckle'ın bir pixel'e eklediği hata σ·I kadardır. Fotoğraflarımızın karesel ortalama parlaklığı 103 civarında olduğu için speckle σ = 0.1, ortalamada Gaussian σ = 10'a yakın bir hata verir (noisy MSE 97.3 ve 92.7). Bu yüzden iki noise'un heatmap'leri birbirine benzer. Ama fotoğraf bazında fark büyüktür: karanlık olan yılbaşı ağacında speckle çok az (MSE 22), aydınlık olan su kemerinde çok zarar verir (MSE 150).
 
 ### 3.4 Periodic noise
 
@@ -176,7 +176,7 @@ Ortak kurallar:
   4. `np.median(windows, axis=(-2, -1))`: son iki eksende, yani her window'un içinde median alınır. Sonuç (H, W, 3) şeklindedir.
   5. Sonucu `uint8` yap. 9 ve 25 tek sayı olduğu için median her zaman window'daki gerçek bir değerdir, yani yuvarlama burada hiçbir şeyi değiştirmez.
 - **Test:** kendi median'ımız, `scipy.ndimage.median_filter` ile birebir aynı sonucu verdiği test edilerek doğrulandı.
-- **⚠️ Error-curve sweep'inde scipy median kullanıldı.** Sweep'te 15×15'e kadar window var; bizim sliding-window kodumuz orada çok yavaş. Sonucun aynı olduğu kanıtlandığı için hız amacıyla scipy kullanıldı. Ana deneydeki 960 satırın hepsi kendi median'ımızla hesaplandı.
+- **⚠️ Error-curve sweep'inde scipy median kullanıldı.** Sweep'te 15×15'e kadar window var; bizim sliding-window kodumuz orada çok yavaş. Sonucun aynı olduğu kanıtlandığı için hız amacıyla scipy kullanıldı. Ana deneydeki 720 satırın hepsi kendi median'ımızla hesaplandı.
 
 ### 4.4 Butterworth lowpass filter (frequency domain)
 
@@ -213,8 +213,7 @@ Ortak kurallar:
   3. 5×5 komşuluğunun en büyüğü. Aynı spike'tan birden fazla peak çıkmaz.
 - **⚠️ Eşik neden 3.0?** İlk denemede 4.0 vardı. Test görüntüsü (skimage `astronaut`) üzerinde eklenen bir periodic desen 3.92 çıktı, yani 4.0 onu kaçırdı. Bu yüzden eşik 3.0'a indirildi. Temiz fotoğraflarımızın hiçbirinde peak bulunmadı (0 peak), yani 3.0 yanlış alarm vermiyor.
 - **Bizim fotoğraflarımızda bulunanlar:** periodic noise'un iki tepesi (24, 24) ve (−24, −24) bin'dedir (satır, sütun). Bazı fotoğraflarda clipping'in ürettiği **harmonic**'ler de bulunur, çünkü sinüs kırpılınca artık tam sinüs olmaz ve katı frekanslarda yeni bileşenler oluşur:
-  - En karanlık iki fotoğrafta (yılbaşı ağacı, New York) amplitude 40 ve 60'ta **ikinci harmonic**: (48, 48) ve (−48, −48).
-  - Uçak kanadında amplitude 60'ta **üçüncü harmonic**: (72, 72) ve (−72, −72).
+  - En karanlık iki fotoğrafta (yılbaşı ağacı, pub) amplitude 40 ve 60'ta **ikinci harmonic**: (48, 48) ve (−48, −48).
   - Örnek fotoğrafta harmonic hiç bulunmaz.
 - **Adım 4 – her peak için bir "çukur" (Butterworth notch, order 2, radius r = 3):** `H = Π_k D_k⁴ / (D_k⁴ + r⁴)`. D_k, k. peak'e uzaklıktır. Peak'in tam üstünde H = 0, uzaklaştıkça hızla 1'e çıkar:
 
@@ -224,7 +223,7 @@ Ortak kurallar:
 
   Kodda formül `1 / (1 + (r/D)⁴)` yerine `D⁴ / (D⁴ + r⁴)` olarak yazılır. İkisi matematiksel olarak aynıdır, ama ikincisinde D = 0'da sıfıra bölme olmaz.
 - **Adım 5:** bu H, Butterworth'teki gibi her channel'a ayrı uygulanır (FFT → çarp → ters FFT).
-- **Peak yoksa:** filter görüntünün bir kopyasını **değiştirmeden** döndürür. Bu yüzden Gaussian, salt & pepper ve speckle noise'ta `notch` sonucu, `noisy` ile byte byte aynıdır. Bu 72 hücrenin 72'sinde böyle. Heatmap'lerde notch satırının noisy satırıyla aynı olmasının nedeni budur.
+- **Peak yoksa:** filter görüntünün bir kopyasını **değiştirmeden** döndürür. Bu yüzden Gaussian, salt & pepper ve speckle noise'ta `notch` sonucu, `noisy` ile byte byte aynıdır. Bu 54 hücrenin 54'ünde böyle. Heatmap'lerde notch satırının noisy satırıyla aynı olmasının nedeni budur.
 
 ## 5. Ölçütler (metrics): MSE, PSNR, SSIM (`src/metrics.py`)
 
@@ -243,12 +242,12 @@ Week 6 s. 4: bir iyileştirmenin başarısını ölçmek için bir **reference i
 `PSNR = 10 · log10(MAX² / MSE)`, 8-bit görüntüde MAX = 255 (Week 6 s. 5). Birimi dB'dir. **Yüksek PSNR = reference'a daha yakın.** MSE = 0 ise görüntüler aynıdır ve PSNR = ∞ olur.
 
 - **Slayttaki örnek:** MSE = 100 → PSNR = 10 · log10(65025 / 100) ≈ **28.13 dB**.
-- **Bizim verimizde:** Gaussian σ = 10 eklenmiş noisy görüntülerin ortalama PSNR'ı **28.44 dB**, ortalama MSE'si 93.5'tir. σ² = 100 beklerdik, 93.5 çıkmasının nedeni clipping'dir: 0'a ya da 255'e yakın pixel'lerde noise'un taşan kısmı kırpılır, böylece hata biraz küçülür.
+- **Bizim verimizde:** Gaussian σ = 10 eklenmiş noisy görüntülerin ortalama PSNR'ı **28.47 dB**, ortalama MSE'si 92.7'dir. σ² = 100 beklerdik, 92.7 çıkmasının nedeni clipping'dir: 0'a ya da 255'e yakın pixel'lerde noise'un taşan kısmı kırpılır, böylece hata biraz küçülür.
 - **Okuma kuralları:**
   - log ölçeğidir: PSNR'da **+3 dB, MSE'nin yarıya inmesi**, +10 dB ise MSE'nin 10'da 1'e inmesi demektir.
   - ⚠️ (slaytta yok, kaba bir kural) 1 dB'lik fark gözle zor görülür, 3 dB ve üstü genelde görülür.
-  - Örnek: periodic amplitude 40'ta notch, noisy'den +15.2 dB iyi (34.83 ve 19.66 dB). Bu, hatanın yaklaşık 33 kat azalması demektir.
-- **Heatmap'lerde:** her hücre, 8 fotoğrafın PSNR değerlerinin ortalamasıdır.
+  - Örnek: periodic amplitude 40'ta notch, noisy'den +13.9 dB iyi (33.69 ve 19.76 dB). Bu, hatanın yaklaşık 25 kat azalması demektir.
+- **Heatmap'lerde:** her hücre, 6 fotoğrafın PSNR değerlerinin ortalamasıdır.
 
 ### 5.3 SSIM (structural similarity index)
 
@@ -271,16 +270,16 @@ Week 6 s. 4: bir iyileştirmenin başarısını ölçmek için bir **reference i
 - **Blur:**
   - PSNR blur'u sevmez, çünkü kenarlardaki her küçük kayma kare alınarak ceza puanı olur.
   - SSIM, noise'un bozduğu local deseni (σxy) geri getiren yumuşatmayı ödüllendirebilir.
-  - Örnek, Gaussian σ = 10: `gaussian_5` PSNR'ı **düşürür** (28.44 → 26.78 dB) ama SSIM'i **yükseltir** (0.702 → 0.795).
+  - Örnek, Gaussian σ = 10: `gaussian_5` PSNR'ı **düşürür** (28.47 → 25.79 dB) ama SSIM'i **yükseltir** (0.723 → 0.793).
 - **Tersi de olur:**
   - Güçlü blur bazen PSNR'ı biraz artırırken SSIM'i belirgin düşürür.
-  - Örnek, periodic amplitude 40: `mean_5` PSNR'ı +0.20 dB artırır, SSIM'i 0.404'ten 0.289'a düşürür. Çizgiler biraz azalmıştır ama görüntünün yapısı da silinmiştir.
+  - Örnek, periodic amplitude 60: `mean_5` PSNR'ı +0.74 dB artırır, SSIM'i 0.314'ten 0.209'a düşürür. Çizgiler biraz azalmıştır ama görüntünün yapısı da silinmiştir.
 - **Sonuç:** iki ölçüt birlikte okunmalı. Seçilmiş örnekler bölüm 8.5'te.
 
 ## 6. Deney düzeni
 
-- **Ana deney (`results/results.csv`):** 8 fotoğraf × 4 noise × 3 seviye × (9 filter + `noisy` satırı) = **960 satır**. Her satırda PSNR ve SSIM var. `noisy` satırı, filter uygulanmamış noisy görüntünün skorudur. Bir filter'ın işe yarayıp yaramadığını bu satırla karşılaştırarak görürüz: filter noisy'den kötüyse, **hiç filter uygulamamak daha iyiydi** demektir.
-- **Error curve (`results/error_curve.csv`):** filter'ın gücü adım adım artırılır ve 8 fotoğrafın ortalama MSE'si kaydedilir. Bu fikir Week 5 s. 54–55'teki "error vs window" grafiklerinden gelir.
+- **Ana deney (`results/results.csv`):** 6 fotoğraf × 4 noise × 3 seviye × (9 filter + `noisy` satırı) = **720 satır**. Her satırda PSNR ve SSIM var. `noisy` satırı, filter uygulanmamış noisy görüntünün skorudur. Bir filter'ın işe yarayıp yaramadığını bu satırla karşılaştırarak görürüz: filter noisy'den kötüyse, **hiç filter uygulamamak daha iyiydi** demektir.
+- **Error curve (`results/error_curve.csv`):** filter'ın gücü adım adım artırılır ve 6 fotoğrafın ortalama MSE'si kaydedilir. Bu fikir Week 5 s. 54–55'teki "error vs window" grafiklerinden gelir.
   - Mean, Gaussian ve median için window = 3, 5, 7, …, 15.
   - Butterworth için D0 = 10, 20, …, 250. ⚠️ Sweep ilk tasarımda 150'de bitiyordu. Bazı minimumlar tam bu sınıra düştüğü için 250'ye uzatıldı.
   - Toplam 4 × 3 × (3·7 + 25) = **552 satır**.
@@ -289,21 +288,21 @@ Week 6 s. 4: bir iyileştirmenin başarısını ölçmek için bir **reference i
 
 ## 7. Figürleri okuma rehberi (`figures/`)
 
-Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (şehrin üstünde gökkuşağı) ve **orta seviyeyi** (σ = 20, amount = 0.05, σ = 0.2, amplitude = 40) gösterir. Heatmap'ler ve error curve'ler ise 8 fotoğrafın ortalamasıdır.
+Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (şehrin üstünde gökkuşağı) ve **orta seviyeyi** (σ = 20, amount = 0.05, σ = 0.2, amplitude = 40) gösterir. Heatmap'ler ve error curve'ler ise 6 fotoğrafın ortalamasıdır.
 
 ### 7.1 Heatmap (`heatmap_psnr_*.png`, `heatmap_ssim_*.png`)
 
 <p><img src="../figures/heatmap_psnr_gaussian.png" width="49%"> <img src="../figures/heatmap_ssim_gaussian.png" width="49%"></p>
 
-*Şekil 1: Gaussian noise, solda PSNR, sağda SSIM (8 fotoğrafın ortalaması).*
+*Şekil 1: Gaussian noise, solda PSNR, sağda SSIM (6 fotoğrafın ortalaması).*
 
 - **Satırlar** filter'lardır. En üstteki `noisy` satırı beyaz bir çizgiyle ayrılmıştır. **Sütunlar** noise seviyeleridir, soldan sağa güçlenir.
 - **Renk:** viridis colormap'i kullanılır. Sarı/parlak = yüksek = iyi, koyu mor = kötü. Renk ölçeği her heatmap'te kendi min ve max değerine göre ayarlanır, bu yüzden iki heatmap'in renkleri doğrudan karşılaştırılamaz. Sayılara bakın.
 - **Kalın (bold) sayı**, o sütunun en iyisidir. `noisy` satırı da yarışır ve **eşitlikte `noisy` kazanır**. Gaussian noise'ta `notch` ile `noisy` hep aynı değeri alır, çünkü notch peak bulamaz ve görüntüyü değiştirmez.
 - **Şekil 1'de neler görülür?**
-  - PSNR'da σ = 10'da en iyi `gaussian_3`'tür, ama kazanç küçüktür (28.44 → 28.80 dB). Notch dışındaki diğer 7 filter noisy'den **kötüdür**.
-  - σ = 20'de `gaussian_3` en iyisi. σ = 30'da `gaussian_5` (24.91) ve `gaussian_3` (24.87) neredeyse eşit.
-  - SSIM'de en iyi filter noise arttıkça güçlenir: σ = 10'da `gaussian_3` (0.833), σ = 20'de `gaussian_5` (0.711), σ = 30'da `butterworth_60` (0.630).
+  - PSNR'da σ = 10'da en iyi `noisy`'nin kendisidir (28.47 dB). Filter'ların en iyisi `gaussian_3` bile onun altında kalır (27.99 dB). Yani notch dışındaki 8 filter'ın hepsi noisy'den **kötüdür**.
+  - σ = 20 ve σ = 30'da `gaussian_3` en iyisi (26.33 ve 24.56 dB). σ = 30'da `gaussian_5` ona yaklaşır (24.23 dB).
+  - SSIM'de en iyi filter noise arttıkça güçlenir: σ = 10'da `gaussian_3` (0.838), σ = 20 ve 30'da `gaussian_5` (0.713 ve 0.631).
   - `butterworth_30`, PSNR'da gerçek filter'ların her seviyede en kötüsüdür.
 
 ### 7.2 Error curve (`error_curve_*.png`)
@@ -320,21 +319,21 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (şehrin üstünde 
   - Minimum, iki hatanın dengelendiği noktadır.
 - **Şekil 2'de:**
   - Bütün spatial eğrilerin minimumu 3×3'tedir ve eğriler window büyüdükçe yükselir. Bu fotoğraflarda ortalama MSE'ye göre 3×3'ten güçlü spatial filter fazla blur yapar.
-  - Butterworth'ün minimumu noise arttıkça **sola kayar**: D0 = 200 → 130 → 100. Bu, Week 5 s. 54'teki "noise arttıkça en iyi window küçülür" gözlemiyle aynı yöndedir.
+  - Butterworth'ün minimumu noise arttıkça **sola kayar**: D0 = 210 → 140 → 110. Bu, Week 5 s. 54'teki "noise arttıkça en iyi window küçülür" gözlemiyle aynı yöndedir.
   - Ana deneydeki D0 = 60 ve 30, bu minimumların solundadır, yani fazla güçlüdür.
-- **Dikkat:** grafikte **noisy'nin MSE'si çizilmez.** Bir eğrinin minimumu, filter'ın noisy'den iyi olduğu anlamına gelmez. Örnek: σ = 10'da `mean_3`'ün MSE'si 157'dir, noisy ise 93.5'tir.
-- **⚠️ Ortalama MSE ile ortalama PSNR her zaman aynı şeyi söylemez.** σ = 10'da `gaussian_3`'ün ortalama MSE'si (99.7) noisy'den biraz kötü, ortalama PSNR'ı (28.80 dB) ise biraz iyidir. Nedeni: ortalama MSE'yi, blur'dan çok zarar gören detaylı fotoğraflar belirler; PSNR log ölçeğinde olduğu için her fotoğrafı daha dengeli sayar. Fotoğraf bazında da durum ortadadır: 4 fotoğrafta `gaussian_3`, 4 fotoğrafta noisy kazanır.
+- **Dikkat:** grafikte **noisy'nin MSE'si çizilmez.** Bir eğrinin minimumu, filter'ın noisy'den iyi olduğu anlamına gelmez. Örnek: σ = 10'da `mean_3`'ün MSE'si 178.5'tir, noisy ise 92.7'dir.
+- **Ortalama, tek tek fotoğrafları gizleyebilir.** σ = 10'da `gaussian_3` ortalamada noisy'den kötüdür (MSE 112.5 ve 92.7; PSNR 27.99 ve 28.47 dB). Ama fotoğraf bazında 2 fotoğrafta (gökkuşağı, taş kemer) `gaussian_3`, 4 fotoğrafta noisy kazanır. Ortalamayı, blur'dan çok zarar gören detaylı fotoğraflar aşağı çeker.
 
 ![Error curve, periodic noise](../figures/error_curve_periodic.png)
 
 *Şekil 3: Periodic noise için error curve. Eğriler başka bir hikâye anlatır.*
 
-- **Amplitude 40 ve 60'ta** spatial minimumlar 11×11 ile 15×15 arasına kayar. Muhtemel açıklama: window büyüdükçe çizginin bir periyodunun daha büyük bir kısmının ortalaması alınır ve çizgi daha çok zayıflar. Ama aynı anda görüntü de çok bulanıklaşır. Minimum bu ikisinin dengesidir. Gaussian filter'ın minimumu sweep'in sınırında, 15×15'tedir; daha büyük bir window daha da iyi olabilirdi.
+- **Amplitude 40 ve 60'ta** spatial minimumlar 9×9 ile 15×15 arasına kayar. Muhtemel açıklama: window büyüdükçe çizginin bir periyodunun daha büyük bir kısmının ortalaması alınır ve çizgi daha çok zayıflar. Ama aynı anda görüntü de çok bulanıklaşır. Minimum bu ikisinin dengesidir. Gaussian filter'ın minimumu iki seviyede de sweep'in sınırında, 15×15'tedir (amplitude 60'ta median'ınki de); daha büyük bir window daha da iyi olabilirdi.
 - **Amplitude 40 ve 60'ta Butterworth eğrisi iniş-çıkışlıdır** (amplitude 20'de ise sürekli iner). Çizgilerin frekansı merkezden yaklaşık 34 birim uzaktadır (√(24² + 24²) ≈ 34).
-  - Minimum D0 = 30 (A = 40, MSE 506) ve D0 = 20'dedir (A = 60, MSE 588). Büyük olasılıkla bunun nedeni, bu cutoff'ların çizgiyi zayıflatmasıdır: çizginin frekansında H, D0 = 30'da 0.38 (çizgi genliğinin %38'i geçer), D0 = 20'de 0.11'dir. Ama orada görüntü de çok bulanıktır.
-  - Minimumun sağında bir **tepe** vardır: A = 40'ta D0 = 70–80 (MSE 804), A = 60'ta D0 = 100 (MSE 1576). Muhtemel açıklama: bu cutoff'larda çizgi neredeyse tamamen geçer, görüntü ise hâlâ bulanıktır. İki seviyede de bu tepe eğrinin en yüksek noktasıdır.
+  - Minimum D0 = 30 (A = 40, MSE 625) ve D0 = 20'dedir (A = 60, MSE 739). Büyük olasılıkla bunun nedeni, bu cutoff'ların çizgiyi zayıflatmasıdır: çizginin frekansında H, D0 = 30'da 0.38 (çizgi genliğinin %38'i geçer), D0 = 20'de 0.11'dir. Ama orada görüntü de çok bulanıktır.
+  - Minimumun sağında bir **tepe** vardır: A = 40'ta D0 = 70 (MSE 839), A = 60'ta D0 = 90 (MSE 1568). Muhtemel açıklama: bu cutoff'larda çizgi neredeyse tamamen geçer, görüntü ise hâlâ bulanıktır.
   - D0 daha da büyüdükçe blur azalır ve eğri noisy'nin değerine doğru iner.
-- **Amplitude 20'de** Butterworth minimumu sweep'in **tam sınırında**, D0 = 250'dedir ve eğri hâlâ iniyor. Oradaki MSE (191.9) bile noisy'den (186.7) kötüdür. Yani denediğimiz aralıkta en iyi lowpass bile **hiç lowpass uygulamamaktan** kötüdür.
+- **Amplitude 20'de** Butterworth minimumu sweep'in **tam sınırında**, D0 = 250'dedir ve eğri hâlâ iniyor. Oradaki MSE (191.4) bile noisy'den (184.6) kötüdür. Yani denediğimiz aralıkta en iyi lowpass bile **hiç lowpass uygulamamaktan** kötüdür.
 
 ### 7.3 Comparison grid (`grid_*.png`)
 
@@ -344,10 +343,10 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (şehrin üstünde 
 
 - Original, noisy ve 9 filter sonucu yan yanadır. Başlıktaki sayılar bu tek fotoğrafa aittir (ortalama değil), sırası: PSNR (dB) / SSIM.
 - **Şekil 4'te:**
-  - `median_3` (31.68 dB / 0.939) noktaları neredeyse tamamen silmiş.
+  - `median_3` (31.76 dB / 0.940) noktaları neredeyse tamamen silmiş.
   - Mean ve Gaussian filter'lar noktaları gri lekelere çevirmiş, Week 3.2 s. 52'deki "smearing".
   - `butterworth_30` bütün görüntüyü bulanıklaştırmış.
-  - `notch` noisy ile aynı (18.25 dB / 0.316).
+  - `notch` noisy ile aynı (18.24 dB / 0.311).
 - Bu boyutta (küçük paneller) ince farklar görünmez. Detay için zoom figürüne bakılır.
 
 ### 7.4 Zoom (`zoom_*.png`)
@@ -369,7 +368,7 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (şehrin üstünde 
 *Şekil 6: Salt & pepper, `|original − median_3|` farkı 0–255'e ölçeklenmiş.*
 
 - Üçüncü panel, original ile en iyi filter arasındaki **mutlak fark**tır: `|original − best|`, 3 channel'ın ortalaması. Siyah = fark yok, parlak = büyük fark. Week 2 s. 38'deki image subtraction kullanımının aynısıdır.
-- **Ölçekleme** (Week 2 s. 41): farklar genelde çok küçük olduğu için ham haliyle görüntü neredeyse tamamen siyah olur. Bu yüzden `f_m = f − min(f)` ve `f_s = 255 · f_m / max(f_m)` ile 0–255'e yayılır. Gerçek en büyük hata başlıkta yazar (burada 145.0 gray level). Bir uyarı: ölçekleme yüzünden **iki diff figürünün parlaklığı karşılaştırılamaz**.
+- **Ölçekleme** (Week 2 s. 41): farklar genelde çok küçük olduğu için ham haliyle görüntü neredeyse tamamen siyah olur. Bu yüzden `f_m = f − min(f)` ve `f_s = 255 · f_m / max(f_m)` ile 0–255'e yayılır. Gerçek en büyük hata başlıkta yazar (burada 141.7 gray level). Bir uyarı: ölçekleme yüzünden **iki diff figürünün parlaklığı karşılaştırılamaz**.
 - **Şekil 6'da:** hata kenarlarda ve detaylı bölgelerde (balkon demirleri, uzaktaki binalar, ağaçlar) toplanmış. Gökyüzü neredeyse simsiyah, çünkü median düz bölgeyi çok iyi geri getirir. Median'ın kaybettiği şey ince detaydır.
 
 <p><img src="../figures/diff_periodic.png" width="85%"></p>
@@ -389,7 +388,7 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (şehrin üstünde 
 - **Nasıl okunur?**
   - Noisy histogramda **255'te** ve **0'da** üç channel için de ani bir sıçrama vardır (her biri yaklaşık 5000 pixel). 255'tekiler salt, 0'dakiler pepper pixel'leridir.
   - B channel'ında 0'da original'de de küçük bir tepe var (729 pixel): bunlar fotoğrafın gerçekten karanlık yerleridir.
-  - median_3 sonrası bu sıçramalar kaybolur ve histogramın şekli original'e döner. Bir yan etki de görülür: tam 255 olan pixel sayısı R'de 334'ten 13'e, G'de 279'dan 52'ye iner. Median çok parlak küçük detayları komşularıyla değiştirmiştir.
+  - median_3 sonrası bu sıçramalar kaybolur ve histogramın şekli original'e döner. Bir yan etki de görülür: tam 255 olan pixel sayısı R'de 334'ten 9'a, G'de 279'dan 50'ye iner. Median çok parlak küçük detayları komşularıyla değiştirmiştir.
 
 ### 7.7 Spectrum (`spectrum_periodic.png`)
 
@@ -406,60 +405,60 @@ Bütün örnek-görüntü figürleri **tek bir fotoğrafı** (şehrin üstünde 
 
 ## 8. Sonuçlar ve hipotez kontrolü
 
-### 8.1 En iyi filter tablosu (8 fotoğrafın ortalaması, PSNR dB / SSIM)
+### 8.1 En iyi filter tablosu (6 fotoğrafın ortalaması, PSNR dB / SSIM)
 
 | Noise | Seviye | noisy | En iyi (PSNR) | En iyi (SSIM) |
 |---|---|---|---|---|
-| Gaussian | σ = 10 | 28.44 / 0.702 | gaussian_3 (28.80) | gaussian_3 (0.833) |
-| Gaussian | σ = 20 | 22.62 / 0.478 | gaussian_3 (26.81) | gaussian_5 (0.711) |
-| Gaussian | σ = 30 | 19.29 / 0.353 | gaussian_5 (24.91) | butterworth_60 (0.630) |
-| Salt & pepper | 0.02 | 21.75 / 0.681 | median_3 (28.20) | median_3 (0.872) |
-| Salt & pepper | 0.05 | 17.76 / 0.434 | median_3 (27.98) | median_3 (0.868) |
-| Salt & pepper | 0.10 | 14.74 / 0.260 | median_3 (27.38) | median_3 (0.859) |
-| Speckle | σ = 0.1 | 28.61 / 0.789 | gaussian_3 (28.64) | gaussian_3 (0.850) |
-| Speckle | σ = 0.2 | 22.78 / 0.637 | gaussian_3 (26.56) | gaussian_3 (0.761) |
-| Speckle | σ = 0.3 | 19.43 / 0.526 | gaussian_5 (24.63) | gaussian_5 (0.693) |
-| Periodic | A = 20 | 25.44 / 0.635 | notch (41.89) | notch (0.957) |
-| Periodic | A = 40 | 19.66 / 0.404 | notch (34.83) | notch (0.914) |
-| Periodic | A = 60 | 16.33 / 0.279 | notch (29.75) | notch (0.852) |
+| Gaussian | σ = 10 | 28.47 / 0.723 | noisy (28.47) | gaussian_3 (0.838) |
+| Gaussian | σ = 20 | 22.70 / 0.507 | gaussian_3 (26.33) | gaussian_5 (0.713) |
+| Gaussian | σ = 30 | 19.39 / 0.381 | gaussian_3 (24.56) | gaussian_5 (0.631) |
+| Salt & pepper | 0.02 | 21.59 / 0.698 | median_3 (27.24) | median_3 (0.868) |
+| Salt & pepper | 0.05 | 17.65 / 0.459 | median_3 (27.00) | median_3 (0.863) |
+| Salt & pepper | 0.10 | 14.64 / 0.283 | median_3 (26.45) | median_3 (0.854) |
+| Speckle | σ = 0.1 | 29.07 / 0.824 | noisy (29.07) | gaussian_3 (0.857) |
+| Speckle | σ = 0.2 | 23.24 / 0.687 | gaussian_3 (26.20) | gaussian_3 (0.782) |
+| Speckle | σ = 0.3 | 19.89 / 0.580 | gaussian_3 (24.50) | gaussian_3 (0.719) |
+| Periodic | A = 20 | 25.49 / 0.665 | notch (40.49) | notch (0.959) |
+| Periodic | A = 40 | 19.76 / 0.443 | notch (33.69) | notch (0.911) |
+| Periodic | A = 60 | 16.45 / 0.314 | notch (28.91) | notch (0.847) |
 
 **Fotoğraf bazında bakınca (PSNR):**
 
-- Salt & pepper'da median_3, 24 hücrenin 22'sinde en iyidir. Kalan 2 hücrede (amount 0.02) gaussian_3 kazanır.
-- Periodic'te notch 24 hücrenin 24'ünde en iyidir.
-- Gaussian σ = 20'de gaussian_3 6 fotoğrafta, gaussian_5 2 fotoğrafta en iyidir. σ = 30'da 4'e 4 berabere kalırlar.
-- Speckle σ = 0.2'de sonuç dağınıktır: 4 fotoğrafta gaussian_3, 2'sinde gaussian_5, 2 gece fotoğrafında ise noisy kazanır. Speckle karanlık bölgede az hata yaptığı için gece fotoğraflarında blur'un zararı daha büyüktür.
+- Salt & pepper'da median_3, 18 hücrenin 18'inde en iyidir.
+- Periodic'te notch 18 hücrenin 18'inde en iyidir.
+- Gaussian σ = 10'da 4 fotoğrafta noisy, 2 fotoğrafta gaussian_3 kazanır. σ = 20'de gaussian_3 5 fotoğrafta, gaussian_5 1 fotoğrafta en iyidir. σ = 30'da bu 4'e 2 olur.
+- Speckle σ = 0.2'de sonuç dağınıktır: 4 fotoğrafta gaussian_3, 1'inde gaussian_5, en karanlık fotoğraf olan yılbaşı ağacında ise noisy kazanır. Speckle karanlık bölgede az hata yaptığı için orada blur'un zararı daha büyüktür.
 
 ### 8.2 Hipotezler
 
 1. **Salt & pepper → en iyi sonucu median verir** (Week 3.2 s. 52, 57). **DOĞRULANDI.**
    - median_3 her seviyede hem PSNR'da hem SSIM'de birincidir.
-   - Noise arttıkça bile çok az kötüleşir: 28.20 → 27.98 → 27.38 dB. Aynı aralıkta noisy 21.75'ten 14.74 dB'ye düşer.
-2. **Gaussian noise → Gaussian ya da mean filter** (Week 3.2 s. 50, Week 5 s. 55). **Gaussian filter için DOĞRULANDI:** ortalama PSNR'da her seviyede bir Gaussian filter birincidir. σ = 10'da kazanç çok küçüktür (+0.36 dB). Mean filter ise ortalamada hiçbir seviyede birinci değildir. Speckle'da da sonuç aynıdır (σ = 0.1'de kazanç sadece +0.03 dB, yani pratikte eşitlik).
+   - Noise arttıkça bile çok az kötüleşir: 27.24 → 27.00 → 26.45 dB. Aynı aralıkta noisy 21.59'dan 14.64 dB'ye düşer.
+2. **Gaussian noise → Gaussian ya da mean filter** (Week 3.2 s. 50, Week 5 s. 55). **Gaussian filter için σ = 20 ve 30'da DOĞRULANDI:** gaussian_3 ortalama PSNR'da birincidir (+3.63 ve +5.17 dB). σ = 10'da filter'ların en iyisi yine odur, ama hiç filter uygulanmamış görüntü ondan 0.49 dB iyidir. Mean filter ise ortalamada hiçbir seviyede birinci değildir. Speckle'da da PSNR sıralaması aynıdır (σ = 0.1'de noisy, gaussian_3'ten 1.18 dB iyi).
 3. **Periodic noise → notch; spatial filter'lar yetersiz kalır** (Week 3.2 s. 50, Week 4 s. 5). **DOĞRULANDI.**
-   - Notch, noisy'ye göre +13 ile +16 dB kazandırır.
+   - Notch, noisy'ye göre +12 ile +15 dB kazandırır.
    - Spatial filter'lar ve Butterworth çizgileri silemez, görüntüyü bulanıklaştırır. Amplitude 20'de hepsi noisy'den kötüdür.
 4. **Noise arttıkça en iyi kernel/cutoff değişir** (Week 5 s. 54–55). **KISMEN DOĞRULANDI.**
-   - **Butterworth'te açıkça doğrulandı:** en iyi D0 noise arttıkça küçülür. Gaussian'da 200 → 130 → 100, speckle'da 190 → 120 → 90, salt & pepper'da 120 → 80 → 60. Slayttaki 120 → 84 → 64 ile aynı yönde.
-   - **Spatial filter'larda** Gaussian ve speckle noise için en iyi window hep 3×3'te kaldı. Salt & pepper'da ise değişti: Gaussian filter 3×3 → 5×5 → 7×7, mean filter 0.10'da 5×5. Median hep 3×3'te kaldı.
+   - **Butterworth'te açıkça doğrulandı:** en iyi D0 noise arttıkça küçülür. Gaussian'da ve speckle'da 210 → 140 → 110, salt & pepper'da 130 → 90 → 70. Slayttaki 120 → 84 → 64 ile aynı yönde.
+   - **Spatial filter'larda** Gaussian ve speckle noise için en iyi window hep 3×3'te kaldı. Salt & pepper'da sadece Gaussian filter değişti (0.10'da 5×5). Mean ve median hep 3×3'te kaldı.
    - Periodic'te minimum, güçlü smoothing'e kayar (bölüm 7.2).
 5. **"Her filter noisy'yi iyileştirir"** (planın sanity check'i). **ÇÜRÜTÜLDÜ.** Bu, projenin en öğretici bulgusu.
    - **Gaussian σ = 10 ve speckle σ = 0.1:**
-     - Notch dışındaki 8 gerçek filter'ın 7'si ortalama PSNR'ı düşürür. Sadece gaussian_3 noisy'yi geçer, o da çok az farkla (+0.36 ve +0.03 dB).
+     - Notch dışındaki 8 gerçek filter'ın 8'i de ortalama PSNR'ı düşürür. En iyileri olan gaussian_3 bile 0.49 ve 1.18 dB kaybettirir.
      - Fotoğraf bazında noisy, 8 gerçek filter'ın hepsini Gaussian'da 4, speckle'da 3 fotoğrafta yener.
-     - Neden? Noise zayıftır (MSE ≈ 95–100). Filter'ın detaylı 512 px'lik fotoğrafta yaptığı blur hatası, çoğu zaman sildiği noise'dan daha büyüktür.
-   - **Periodic:** notch dışındaki bütün filter'lar amplitude 20'de noisy'den kötüdür. Amplitude 40'ta üçü geçer (butterworth_30 +1.76, mean_5 +0.20, gaussian_5 +0.12 dB). Amplitude 60'ta 8 filter'ın 7'si geçer, ama butterworth_30 (+3.84 dB) dışında kazanç en fazla 1.2 dB'dir.
-   - **Bütün seviyelerin ortalamasında:** Gaussian ve speckle noise'ta sadece butterworth_30 noisy'den **kötüdür** ve iki noise'ta da en kötü filter'dır (≈ 22.6 dB).
-   - **Ama "filter etme" diye bir sonuç çıkmaz.** σ = 10'da error curve'e göre D0 = 200'lük çok hafif bir Butterworth'ün MSE'si 60.2'dir, noisy'nin MSE'si ise 93.5'tir. Yani **doğru güçte** bir filter zayıf noise'ta bile işe yarar. Sorun filter etmek değil, **fazla güçlü** filter etmektir.
+     - Neden? Noise zayıftır (MSE ≈ 93–97). Filter'ın detaylı 512 px'lik fotoğrafta yaptığı blur hatası, çoğu zaman sildiği noise'dan daha büyüktür.
+   - **Periodic:** notch dışındaki bütün filter'lar amplitude 20'de noisy'den kötüdür. Amplitude 40'ta sadece butterworth_30 geçer (+0.81 dB). Amplitude 60'ta 8 filter'ın 7'si geçer, ama butterworth_30 (+3.05 dB) dışında kazanç en fazla 0.74 dB'dir.
+   - **Bütün seviyelerin ortalamasında:** butterworth_30 ve mean_5, hem Gaussian hem speckle noise'ta noisy'den **kötüdür**. Speckle'da median_5 ve butterworth_60 da noisy'nin altında kalır. İki noise'ta da en kötü filter butterworth_30'dur (≈ 21.5 dB).
+   - **Ama "filter etme" diye bir sonuç çıkmaz.** σ = 10'da error curve'e göre D0 = 210'luk çok hafif bir Butterworth'ün MSE'si 61.8'dir, noisy'nin MSE'si ise 92.7'dir. Yani **doğru güçte** bir filter zayıf noise'ta bile işe yarar. Sorun filter etmek değil, **fazla güçlü** filter etmektir.
 
 ### 8.3 Ana bulgular
 
-- **En zayıf noise'ta 5×5 window'lar ve D0 = 60 / 30 fazla güçlüdür.** O seviyede hafif bir Butterworth (D0 ≈ 200) açıkça en iyi sonucu verir. Noise güçlendikçe 5×5 Gaussian, 3×3'e yetişir.
-  - Rastgele noise'larda (Gaussian, salt & pepper, speckle) error curve'lerdeki en iyi D0 60–200 aralığındadır. Sabit seçtiğimiz D0 = 60 sadece en güçlü salt & pepper'da en iyi değerdir.
+- **En zayıf noise'ta sabit seçtiğimiz bütün ayarlar fazla güçlüdür**, 3×3 window'lar bile. O seviyede hafif bir Butterworth (D0 ≈ 210) açıkça en iyi sonucu verir. Noise güçlendikçe 5×5 Gaussian, 3×3'e yaklaşır ama ortalamada onu geçemez.
+  - Rastgele noise'larda (Gaussian, salt & pepper, speckle) error curve'lerdeki en iyi D0 70–210 aralığındadır. Sabit seçtiğimiz D0 = 60 ve 30, bunların hepsinden küçük, yani fazla güçlüdür.
   - Fotoğraflar 512 px'e küçültüldüğü için orijinaldeki birçok pixel'lik bir alan tek bir pixel'e sığar. Yani her pixel yoğun detay taşır ve blur'un cezası büyüktür.
-- **Sonuç fotoğrafa da bağlıdır.** En güçlü salt & pepper'da median_3 uçak kanadında +18.1 dB, New York'ta +8.9 dB kazandırır. Düz alanı çok olan fotoğraf daha iyi düzelir; ince ışık ve yazılar ise noise ile birlikte silinir.
+- **Sonuç fotoğrafa da bağlıdır.** En güçlü salt & pepper'da median_3 gökkuşağında +15.8 dB, pasajda +9.7 dB kazandırır. Düz alanı çok olan fotoğraf daha iyi düzelir; ince süslemelerin bir kısmı ise noise ile birlikte silinir.
 - **Notch, non-periodic noise'ta noisy'nin aynısıdır.** Peak bulamaz ve görüntüyü değiştirmez. Bu bir hata değil, tasarımın gereğidir. Heatmap'lerde eşitlik olduğunda bold `noisy`'ye gider.
-- **Gaussian filter, aynı window boyutundaki mean filter'dan çoğunlukla iyi:** PSNR'da 24 karşılaştırmanın 20'sinde. Merkezdeki pixel'e daha çok ağırlık verip daha az blur yapar. Dört istisna: salt & pepper 0.10'da mean_3 (21.75 ve 21.47 dB), periodic 40'ta mean_5 (19.86 ve 19.78 dB), periodic 60'ta mean_3 (16.64 ve 16.62 dB) ve mean_5 (17.53 ve 17.00 dB).
+- **Gaussian filter, aynı window boyutundaki mean filter'dan çoğunlukla iyi:** PSNR'da 24 karşılaştırmanın 22'sinde. Merkezdeki pixel'e daha çok ağırlık verip daha az blur yapar. İki istisna: salt & pepper 0.10'da mean_3 (21.37 ve 21.19 dB) ve periodic 60'ta mean_5 (17.18 ve 16.88 dB).
 
 ### 8.4 Notch sonrası kalan çizgiler: clipping
 
@@ -473,32 +472,32 @@ Açıklama: pixel 20 iken sinüs −40 eklerse sonuç −20 olmalıdır, ama **c
 
 ### 8.5 PSNR ve SSIM'in anlaşmadığı yerler
 
-Bir filter noisy'ye göre PSNR'ı bir yöne, SSIM'i öbür yöne götürüyorsa (ortalamalar; böyle 19 hücreden seçilmiş 9 örnek):
+Bir filter noisy'ye göre PSNR'ı bir yöne, SSIM'i öbür yöne götürüyorsa (ortalamalar; böyle 18 hücreden seçilmiş 9 örnek):
 
 | Noise, seviye | Filter | PSNR farkı | SSIM farkı |
 |---|---|---|---|
-| Gaussian σ = 10 | gaussian_5 | −1.65 dB | +0.093 |
-| Gaussian σ = 10 | mean_3 | −1.45 dB | +0.087 |
-| Gaussian σ = 10 | median_3 | −1.22 dB | +0.079 |
-| Gaussian σ = 10 | butterworth_60 | −2.91 dB | +0.054 |
-| Speckle σ = 0.1 | gaussian_5 | −1.90 dB | +0.019 |
-| Salt & pepper 0.02 | mean_5 | +2.31 dB | −0.036 |
-| Periodic A = 40 | mean_5 | +0.20 dB | −0.116 |
-| Periodic A = 40 | butterworth_30 | +1.76 dB | −0.015 |
-| Periodic A = 60 | mean_5 | +1.20 dB | −0.084 |
+| Gaussian σ = 10 | gaussian_3 | −0.49 dB | +0.114 |
+| Gaussian σ = 10 | gaussian_5 | −2.69 dB | +0.070 |
+| Gaussian σ = 10 | mean_3 | −2.41 dB | +0.067 |
+| Gaussian σ = 10 | median_3 | −1.93 dB | +0.059 |
+| Gaussian σ = 10 | butterworth_60 | −4.16 dB | +0.018 |
+| Speckle σ = 0.1 | gaussian_3 | −1.18 dB | +0.033 |
+| Salt & pepper 0.02 | mean_5 | +1.49 dB | −0.065 |
+| Periodic A = 40 | butterworth_30 | +0.81 dB | −0.058 |
+| Periodic A = 60 | mean_5 | +0.74 dB | −0.105 |
 
 - **Düşük noise'ta** hafif smoothing SSIM'i artırır (local yapıyı toparlar), ama blur yüzünden PSNR'ı düşürür.
 - **Periodic noise'ta** güçlü blur çizgilerin enerjisini azaltır ve PSNR biraz artar. Ama yapı silindiği için SSIM düşer.
-- **Bir ölçüt "en iyi" derken diğeri başka bir filter seçebilir.** Örnekler: Gaussian σ = 20'de PSNR'ın en iyisi gaussian_3, SSIM'in en iyisi gaussian_5. σ = 30'da PSNR'ın en iyisi gaussian_5, SSIM'in en iyisi butterworth_60.
+- **Bir ölçüt "en iyi" derken diğeri başka bir filter seçebilir.** Örnekler: Gaussian σ = 10'da PSNR'ın en iyisi noisy'nin kendisi, SSIM'in en iyisi gaussian_3. σ = 20 ve 30'da PSNR'ın en iyisi gaussian_3, SSIM'in en iyisi gaussian_5.
 
 ## 9. Sınırlamalar
 
-- **Veri az.** 8 fotoğraf var ve figürler tek bir fotoğraftan yapıldı. Median ve notch sonuçları fotoğraf bazında tutarlı, ama Gaussian ve speckle'da kazanan fotoğrafa göre değişiyor. Genelleme sınırlıdır.
+- **Veri az.** 6 fotoğraf var ve figürler tek bir fotoğraftan yapıldı. Median ve notch sonuçları fotoğraf bazında tutarlı, ama Gaussian ve speckle'da kazanan fotoğrafa göre değişiyor. Genelleme sınırlıdır.
 - **Noise yapay.** Gerçek kamera noise'u değil, slayt modelleri kullanıldı. Periodic noise'ta tek bir frekans ve açı (⚠️) denendi.
-- **⚠️ Reference temiz değil.** Fotoğrafların kendi noise'u ve JPEG izleri olabilir, özellikle 2 gece çekiminde. 4 Pinterest fotoğrafının nasıl işlendiği bilinmiyor.
+- **⚠️ Reference temiz değil.** Fotoğrafların kendi noise'u ve JPEG izleri olabilir, özellikle 2 düşük ışıklı çekimde.
 - **Filter ayarları sabit.** Ana deneydeki ayarlar bilerek veriye göre seçilmedi. En iyi ayarlar error curve'de görülüyor, ama bu ayarlar ana deneyde test edilmedi.
 - **Sadece PSNR ve SSIM kullanıldı.** İkisi de insan algısını tam ölçmez.
-- **Clipping etkisi var.** Hem noise modelini (σ = 10 → MSE 93.5) hem de notch sonucunu (karanlık ve parlak bölgelerdeki çizgiler) etkiliyor.
+- **Clipping etkisi var.** Hem noise modelini (σ = 10 → MSE 92.7) hem de notch sonucunu (karanlık ve parlak bölgelerdeki çizgiler) etkiliyor.
 - **Renk işleme tek yöntemle yapıldı.** RGB sadece per-channel işlendi. HSI gibi yaklaşımlar karşılaştırılmadı (kapsam dışı).
 
 ## 10. ⚠️ Slaytta olmayan / bizim seçtiğimiz her şey
@@ -517,7 +516,7 @@ Bir filter noisy'ye göre PSNR'ı bir yöne, SSIM'i öbür yöne götürüyorsa 
 | 10 | Error curve ekseni | y ekseninde MSE. Slaytta etiket yok. |
 | 11 | Sweep'te median | Hız için scipy median kullanıldı. Bizim median'la birebir aynı olduğu kanıtlandı. |
 | 12 | Butterworth sweep | D0 = 250'ye uzatıldı, çünkü minimumlar eski sınır 150'deydi. |
-| 13 | Reference | Elimizdeki fotoğraf dosyasıdır (4'ü gruptan, 4'ü Pinterest'ten). 2 gece çekiminde sensor noise daha yüksek olabilir. |
+| 13 | Reference | Elimizdeki fotoğraf dosyasıdır. 2 düşük ışıklı çekimde sensor noise daha yüksek olabilir. |
 | 14 | Mirroring türü | Kenar pixel'i tekrarlanmaz (`mirror` / `reflect`). |
 | 15 | SSIM ayrıntıları | scikit-image: 7×7 uniform window, C1 = (0.01·255)², C2 = (0.03·255)², channel ortalaması. |
 | 16 | Resize | EXIF orientation, sonra LANCZOS ile uzun kenar 512 px. |

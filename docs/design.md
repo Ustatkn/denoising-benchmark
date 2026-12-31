@@ -3,7 +3,7 @@
 Date: 2026-12-18 · Course: SEC 401.1 Image Processing (ALKÜ) · Background: `../../../../project-analysis.md`
 
 ## 1. Amaç ve neden
-8 RGB fotoğrafa, dersteki gürültü türlerini bilinçli olarak ekliyoruz. Sonra bu gürültüleri
+6 RGB fotoğrafa, dersteki gürültü türlerini bilinçli olarak ekliyoruz. Sonra bu gürültüleri
 dersteki filtrelerle temizleyip sonuçları ölçüyoruz. Projenin cevaplayacağı soru:
 
 > **Hangi filtre, hangi gürültü türünde ve hangi gürültü seviyesinde en iyi sonucu veriyor?**
@@ -47,12 +47,13 @@ Report" teslim edilecek. Kodun ve raporların
 ## 5. Kararlaştırılanlar
 
 ### 5.1 Veri
-- **8 fotoğraf** (2026-12-31'de değiştirildi): 4'ünü grup verdi, 4'ü Pinterest'ten alındı. Kaynaklar
-  `data/photo-credits.md` dosyasında. İlk settekiler ince dokuluydu ve filtrelerin etkisi gözle zor görülüyordu.
-- Çeşitlilik: düz alanlar, dokular, keskin kenarlar. Yılbaşı ağacı fotoğrafında insanlar görünüyor; bu fotoğraf
-  `figures/` içindeki görsellerde kullanılmaz.
+- **6 fotoğraf** (2026-12-31'de değiştirildi): hepsini grup verdi. Liste `data/photo-credits.md` dosyasında.
+  İlk settekiler ince dokuluydu ve filtrelerin etkisi gözle zor görülüyordu. Ara sürümdeki 4 Pinterest fotoğrafı
+  çıkarıldı, yerlerine 2 grup fotoğrafı (`arcade`, `pub`) eklendi.
+- Çeşitlilik: düz alanlar, dokular, keskin kenarlar. `new_year_tree`, `arcade` ve `pub` içinde insanlar görünüyor;
+  bu fotoğraflar `figures/` içindeki görsellerde kullanılmaz.
 - Fotoğraflar önce EXIF yönlendirmesine göre döndürülür, sonra uzun kenarı 512 px olacak şekilde
-  küçültülür (oran korunur) ve `uint8` RGB olarak saklanır. 8 fotoğrafın 2'si gece çekimi, yani referansta sensör
+  küçültülür (oran korunur) ve `uint8` RGB olarak saklanır. 6 fotoğrafın 2'si düşük ışıkta çekildi, yani referansta sensör
   gürültüsü daha yüksek olabilir; raporda sınırlama olarak yazılır. Örnek fotoğraf: `rainbow`.
 - Küçültülmüş fotoğraf, deneyin **referans** görüntüsü olur. Fotoğrafın kendi gürültüsü ve JPEG izleri bu referansta
   zaten olabilir; raporda bu belirtilir.
@@ -102,9 +103,9 @@ Kenar işleme: mirroring (W3.2 s. 34).
 - Gürültü arttıkça en iyi kernel/cutoff değeri değişir (W5 s. 54–55).
 
 ### 5.6 Ölçek ve çıktılar
-- **Ana deney:** 8 görüntü × 4 gürültü × 3 seviye × 9 filtre ayarı = **864 satır**. Her satırda PSNR ve SSIM var.
+- **Ana deney:** 6 görüntü × 4 gürültü × 3 seviye × 9 filtre ayarı = **648 satır**. Her satırda PSNR ve SSIM var.
   - 9 filtre ayarı: mean, Gaussian ve median için 3×3 ve 5×5 (toplam 6), Butterworth için iki D0 (toplam 2), artı notch.
-  - Ayrıca filtresiz "noisy" satırı da tabloya girer, böylece her filtrenin ne kadar iyileştirdiği görülür (+96 satır, toplam **960**).
+  - Ayrıca filtresiz "noisy" satırı da tabloya girer, böylece her filtrenin ne kadar iyileştirdiği görülür (+72 satır, toplam **720**).
 - **Çıktılar:**
   - `results/results.csv` (tek tablo).
   - `figures/`: gürültü ve ölçüt başına bir heatmap, hata–kernel eğrileri, örnek karşılaştırma ızgaraları,
@@ -143,5 +144,5 @@ Kenar işleme: mirroring (W3.2 s. 34).
 - Grafiklerin tasarımı (sunuma uygun, okunaklı).
 
 ## 7. Açık / dışarıdan beklenen
-- **8 fotoğraf:** tamamlandı (bkz. 5.1).
+- **6 fotoğraf:** tamamlandı (bkz. 5.1).
 - **Teslim tarihi:** bilinmiyor. Kapsam bu tarihe göre küçültülebilir.
