@@ -18,10 +18,10 @@ RAW_DIR = ROOT / "data" / "raw"
 RESULTS_DIR = ROOT / "results"
 FIGURES_DIR = ROOT / "figures"
 
-# The only photo shown in figures (mountain, no people).
-EXAMPLE = "a462b749-2814-455f-b035-09e9ca746ff5"
-# Zoom crop (row, col, size) on the 512x384 example: snow patches, bare rock and the tree line.
-ZOOM_BOX = (232, 232, 96)
+# The only photo shown in figures (rainbow over the city).
+EXAMPLE = "rainbow"
+# Zoom crop (row, col, size) on the 512x384 example: roof edge, balcony railing and the rainbow.
+ZOOM_BOX = (150, 90, 96)
 
 
 def main() -> None:
