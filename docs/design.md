@@ -3,7 +3,7 @@
 Date: 2026-12-18 · Course: SEC 401.1 Image Processing (ALKÜ) · Background: `../../../../project-analysis.md`
 
 ## 1. Amaç ve neden
-Kendi çektiğimiz RGB fotoğraflara, dersteki gürültü türlerini bilinçli olarak ekliyoruz. Sonra bu gürültüleri
+8 RGB fotoğrafa, dersteki gürültü türlerini bilinçli olarak ekliyoruz. Sonra bu gürültüleri
 dersteki filtrelerle temizleyip sonuçları ölçüyoruz. Projenin cevaplayacağı soru:
 
 > **Hangi filtre, hangi gürültü türünde ve hangi gürültü seviyesinde en iyi sonucu veriyor?**
@@ -47,13 +47,15 @@ Report" teslim edilecek. Kodun ve raporların
 ## 5. Kararlaştırılanlar
 
 ### 5.1 Veri
-- **8 fotoğraf.** Grup kendisi çekecek; içinde doğa fotoğrafları olacak.
-- Çeşitlilik: düz alanlar, dokular, keskin kenarlar. Tanınabilir kişi olmayacak.
-- Fotoğraflar önce EXIF yönlendirmesine göre döndürülür (çoğu dikey), sonra uzun kenarı 512 px olacak şekilde
-  küçültülür (oran korunur) ve `uint8` RGB olarak saklanır. 8 fotoğrafın 3'ü gece çekimi, yani referansta sensör
-  gürültüsü daha yüksek; raporda sınırlama olarak yazılır. Zoom kırpıntıları insan içermeyen bölgelerden seçilir.
-- Küçültülmüş fotoğraf, deneyin **referans** görüntüsü olur. Telefonun kendi gürültüsü ve JPEG izleri bu referansta
-  zaten var; raporda bu belirtilecek.
+- **8 fotoğraf** (2026-12-31'de değiştirildi): 4'ünü grup verdi, 4'ü Pinterest'ten alındı. Kaynaklar
+  `data/photo-credits.md` dosyasında. İlk settekiler ince dokuluydu ve filtrelerin etkisi gözle zor görülüyordu.
+- Çeşitlilik: düz alanlar, dokular, keskin kenarlar. Yılbaşı ağacı fotoğrafında insanlar görünüyor; bu fotoğraf
+  `figures/` içindeki görsellerde kullanılmaz.
+- Fotoğraflar önce EXIF yönlendirmesine göre döndürülür, sonra uzun kenarı 512 px olacak şekilde
+  küçültülür (oran korunur) ve `uint8` RGB olarak saklanır. 8 fotoğrafın 2'si gece çekimi, yani referansta sensör
+  gürültüsü daha yüksek olabilir; raporda sınırlama olarak yazılır. Örnek fotoğraf: `rainbow`.
+- Küçültülmüş fotoğraf, deneyin **referans** görüntüsü olur. Fotoğrafın kendi gürültüsü ve JPEG izleri bu referansta
+  zaten olabilir; raporda bu belirtilir.
 
 ### 5.2 Gürültü (Week 3.2 s. 47–50, Week 4 s. 5)
 | Tür | Slayttaki model | Seviyeler (benim önerim) |
@@ -141,6 +143,5 @@ Kenar işleme: mirroring (W3.2 s. 34).
 - Grafiklerin tasarımı (sunuma uygun, okunaklı).
 
 ## 7. Açık / dışarıdan beklenen
-- **8 fotoğraf:** grup çekip `data/raw/` klasörüne koyacak. Fotoğraflar gelene kadar kod `skimage.data`'daki
-  renkli örnek görüntülerle geliştirilip test edilir.
+- **8 fotoğraf:** tamamlandı (bkz. 5.1).
 - **Teslim tarihi:** bilinmiyor. Kapsam bu tarihe göre küçültülebilir.

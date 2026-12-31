@@ -3,7 +3,7 @@
 Course project for SEC 401.1 *Basic Methods and Principles in Image Processing* (ALKÜ).
 
 Four noise models (Gaussian, salt & pepper, speckle, periodic), each at three levels, are added to
-8 of our own RGB photos. Nine classic filters (mean, Gaussian and median in the spatial domain,
+8 RGB photos (4 provided by the team, 4 from Pinterest, see `data/photo-credits.md`). Nine classic filters (mean, Gaussian and median in the spatial domain,
 Butterworth low-pass and a notch filter in the frequency domain) try to remove the noise, and
 every result is scored against the clean photo with PSNR and SSIM. A second experiment sweeps the
 filter strength (window size, cutoff D0) and plots the MSE, to show where each filter stops
@@ -52,8 +52,8 @@ figures in `figures/`. It takes several minutes (the error-curve sweep is the sl
 
 ## Photos are not in the repository
 
-The photos in `data/raw/` are personal and most of them carry GPS data in their EXIF, so they are
-git-ignored. The committed `results/` and `figures/` are the outputs of the full run; the figures
-only show one photo (a mountain landscape with no people). `run_all.py` needs that example photo
+The photos in `data/raw/` are personal or belong to others, so they are git-ignored. The committed
+`results/` and `figures/` are the outputs of the full run; the figures only show one photo (a
+rainbow over the city). `run_all.py` needs that example photo
 (`EXAMPLE` in `run_all.py`), so to run it on your own photos, set `EXAMPLE` and `ZOOM_BOX` to one
 of them. The numbers will then differ from the committed CSVs.

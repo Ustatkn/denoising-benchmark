@@ -532,10 +532,10 @@ def plot_histograms(
             ax.set_title(title)
             ax.set_xlabel("Gray level")
             ax.set_xticks([0, 64, 128, 192, 255])
-            # Log scale: the clipped dark sky (R = 0) would hide the salt & pepper spikes otherwise.
+            # Log scale: the tall peaks of flat areas (sky) would hide the rare gray levels otherwise.
             ax.set_yscale("log")
         axes[0, 0].set_ylabel("Number of pixels (log scale)")
-        axes[0, 0].legend(frameon=False, loc="upper center")
+        axes[0, 0].legend(frameon=False, loc="lower center")
         fig.suptitle(f"{_noise_title(kind, level)}: histograms of the R, G and B channels")
     return [path]
 
